@@ -14,16 +14,21 @@ const percentOf = ({ done, total }) => Math.round((done / total) * 100);
 // Reading time on the open PDF deck (`time`, null when a video is open or there's no minimum),
 // checkpoints (when the course has any), decks read (courses with several PDFs) and videos
 // opened. `timePercent` is the time spent across every deck, for the overall figure.
-export default function ReadingProgressCard({ status, time, timePercent, questionProgress, answeredCount, questionCount, decks, videos }) {
-  const deckRow = decks && { done: decks.read, total: decks.total };
-  const videoRow = videos && { done: videos.opened, total: videos.total };
+// The one overall figure: the average of time, questions, decks and videos (whichever apply).
+export function overallProgress({ timePercent, questionProgress, questionCount, decks, videos }) {
   const parts = [
     ...(timePercent === null ? [] : [timePercent]),
     ...(questionCount ? [questionProgress] : []),
-    ...(deckRow ? [percentOf(deckRow)] : []),
-    ...(videoRow ? [percentOf(videoRow)] : []),
+    ...(decks ? [percentOf({ done: decks.read, total: decks.total })] : []),
+    ...(videos ? [percentOf({ done: videos.opened, total: videos.total })] : []),
   ];
-  const overall = parts.length ? Math.round(parts.reduce((sum, part) => sum + part, 0) / parts.length) : 100;
+  return parts.length ? Math.round(parts.reduce((sum, part) => sum + part, 0) / parts.length) : 100;
+}
+
+export default function ReadingProgressCard({ status, time, timePercent, questionProgress, answeredCount, questionCount, decks, videos }) {
+  const deckRow = decks && { done: decks.read, total: decks.total };
+  const videoRow = videos && { done: videos.opened, total: videos.total };
+  const overall = overallProgress({ timePercent, questionProgress, questionCount, decks, videos });
   return (
     <div className="tp-card reading-status-card">
       <div className="reading-status-card__heading">

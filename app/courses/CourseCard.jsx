@@ -11,6 +11,83 @@ function coverTone({ complete, attempted, enrolled }) {
 }
 import { routes } from "@/lib/routes";
 
+function statusLabel({ complete, attempted, enrolled }) {
+  if (complete) return "Completed";
+  if (attempted) return "Not passed yet";
+  if (enrolled) return "In progress";
+  return "Not started";
+}
+
+// Status icons for the phone rows: empty circle (not started), half circle (in progress),
+// retry arrow (not passed yet), tick (done). Colours come from the row's tone.
+const STATUS_ICONS = {
+  new: <circle cx="12" cy="12" r="7" />,
+  progress: <><circle cx="12" cy="12" r="7" /><path d="M12 5a7 7 0 0 1 0 14Z" className="course-row__fill" /></>,
+  retry: <><path d="M5.5 12a6.5 6.5 0 1 0 2-4.7" /><path d="M5 4.5v3.3h3.3" /></>,
+  done: <path d="m6.5 12.5 3.5 3.5 7.5-8" />,
+};
+
+// Icons for the row's buttons once the material is done.
+const ACTION_ICONS = {
+  material: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" /><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z" /></>,
+  assessment: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1" /><path d="m9 12.5 2 2 4-4.5" /></>,
+  certificate: <><circle cx="12" cy="9" r="5" /><path d="m9 13.5-1.5 7 4.5-2.5 4.5 2.5-1.5-7" /></>,
+};
+
+function RowAction({ href, icon, label, primary = false }) {
+  return (
+    <Link href={href} className={`course-row__action${primary ? " is-primary" : ""}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{ACTION_ICONS[icon]}</svg>
+      <span>{label}</span>
+    </Link>
+  );
+}
+
+// Phones: one compact row per course instead of the tile. The status icon shows where the course
+// stands. While there's only the material to go through, the whole row opens it (arrow). Once
+// it's done there are two places to go, so the row shows a labelled button for each instead:
+// Material, plus Assessment or Certificate.
+function CourseRow({ course, tone, status, action, materialDone, reviewHref }) {
+  const mark = (
+    <span className="course-row__mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24">{STATUS_ICONS[tone]}</svg>
+    </span>
+  );
+  const nextIsMaterial = !action || action.href === reviewHref;
+  if (!materialDone || nextIsMaterial) {
+    return (
+      <div className={`course-row course-row--${tone}`}>
+        <Link href={action?.href || reviewHref} className="course-row__main">
+          {mark}
+          <span className="course-row__text">
+            <strong>{course.title}</strong>
+            <small>{status}</small>
+          </span>
+          <span className="course-row__chevron" aria-hidden="true">›</span>
+        </Link>
+      </div>
+    );
+  }
+  const certificate = action.label === "View certificate";
+  return (
+    <div className={`course-row course-row--${tone} is-split`}>
+      <div className="course-row__main">
+        {mark}
+        <span className="course-row__text">
+          <strong>{course.title}</strong>
+          <span className="course-row__under">
+            <small>{status}</small>
+            <span className="course-row__actions">
+              <RowAction href={reviewHref} icon="material" label="Material" />
+              <RowAction href={action.href} icon={certificate ? "certificate" : "assessment"} label={certificate ? "Certificate" : "Assessment"} primary />
+            </span>
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function CourseBadge({ complete, attempted, enrolled }) {
   if (complete) return <StatusBadge tone="success">Completed</StatusBadge>;
   if (attempted) return <StatusBadge tone="danger">Not passed yet</StatusBadge>;
@@ -54,8 +131,21 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
       { title: lastPass ? `Pass the assessment · ${lastPass.score}%` : "Pass the assessment", done: complete },
     ];
   const nextIndex = steps.findIndex((step) => !step.done);
+  const tone = coverTone({ complete, attempted, enrolled });
+  const row = (
+    <CourseRow
+      course={course}
+      tone={tone}
+      status={statusLabel({ complete, attempted, enrolled })}
+      action={action}
+      materialDone={readingDone}
+      reviewHref={routes.read(course.id)}
+    />
+  );
 
+  // The tile (laptops and tablets) and the row (phones) are both rendered; CSS shows one.
   return (
+    <>
     <article className={complete ? "tp-card course-card course-card--passed" : "tp-card course-card"}>
       <div className={`course-card__cover course-card__cover--${coverTone({ complete, attempted, enrolled })}`}>
         <h3 className="tp-display course-card__title">{course.title}</h3>
@@ -93,5 +183,7 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
         )}
       </div>
     </article>
+    {row}
+    </>
   );
 }

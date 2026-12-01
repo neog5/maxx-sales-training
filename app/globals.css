@@ -43,8 +43,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tp-page { max-width: var(--page-max); margin: 0 auto; padding: 32px 24px 64px; }
 .tp-display { font-family: 'Inter', sans-serif; font-weight: 700; letter-spacing: -.022em; }
 .tp-mono { font-variant-numeric: tabular-nums; }
-.tp-fade-in { animation: tpFade .35s ease both; }
-@keyframes tpFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.tp-fade-in { animation: tpFade .35s ease backwards; }
+/* Ends on transform: none so a faded-in page never traps position: fixed children (the phone question sheet). */
+@keyframes tpFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .tp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* Loading skeletons (components/Skeleton.jsx) */
@@ -802,4 +803,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes bigTickDraw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .big-tick__circle, .big-tick__check { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Course rows: phones only. The list becomes one card of compact rows instead of tall tiles. */
+.course-row { display: none; }
+@media (max-width: 680px) {
+  .course-list:has(.course-row) { display: flex; flex-direction: column; gap: 0; overflow: hidden; border: 1px solid var(--card-border); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-soft); }
+  /* Only when rows are there, so a list is never left empty. */
+  .course-list:has(.course-row) > .course-card { display: none; }
+  .course-row { display: flex; align-items: center; }
+  .course-row ~ .course-row { border-top: 1px solid var(--divider); }
+  .course-row__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 12px 8px 12px 12px; color: var(--text); text-decoration: none; }
+  .course-row__main:active { background: var(--row-hover); }
+  .course-row__mark { width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .course-row--new .course-row__mark { background: #EEF0F4; color: #4F5B78; }
+  .course-row--progress .course-row__mark { background: #FDF0E2; color: #B85F0A; }
+  .course-row--retry .course-row__mark { background: #FBE9E7; color: #A63D35; }
+  .course-row--done .course-row__mark { background: var(--success); color: #fff; }
+  .course-row__mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .course-row__mark .course-row__fill { fill: currentColor; stroke: none; }
+  .course-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .course-row__text strong { font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .course-row__text small { color: var(--dim); font-size: 14px; line-height: 1.3; }
+  .course-row__chevron { flex: 0 0 auto; color: var(--faint); font-size: 24px; line-height: 1; }
+  .course-row.is-split .course-row__main { align-items: flex-start; }
+  .course-row.is-split .course-row__mark { margin-top: 2px; }
+  .course-row__under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 2px; }
+  .course-row__actions { display: flex; gap: 6px; }
+  .course-row__action { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 9px; border: 1px solid var(--border); border-radius: 999px; color: var(--dim); font-size: 13px; font-weight: 600; text-decoration: none; }
+  .course-row__action.is-primary { border-color: var(--accent-line); }
+  .course-row__action.is-primary { background: var(--accent-dim); color: var(--accent-strong); }
+  .course-row__action:active { background: var(--row-hover); }
+  .course-row__action svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 }

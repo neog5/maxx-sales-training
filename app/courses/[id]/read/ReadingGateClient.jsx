@@ -11,7 +11,8 @@ import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
 import CheckpointCard from "./CheckpointCard";
 import PdfReader from "./PdfReader";
-import ReadingProgressCard from "./ReadingProgressCard";
+import Link from "next/link";
+import ReadingProgressCard, { overallProgress } from "./ReadingProgressCard";
 import VideoReader from "./VideoReader";
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -215,8 +216,25 @@ export default function ReadingGateClient({ course, materials, review = false, c
     ? { href: routes.certificate(certificateId), label: "View certificate →" }
     : !viewOnly ? { href: routes.quiz(course.id), label: "Go to assessment →" } : { href: routes.courses, label: "Back to courses" };
 
+  const progress = {
+    status: empty ? "No material yet" : done ? "Complete" : activeQuestion ? "Answer the question" : "In progress",
+    time: onPdf && needFor(deck) > 0 ? { label: multiPdf ? "Time on this deck" : "Time", left: deckTimeLeft, percent: Math.round((timeOn(deck) / needFor(deck)) * 100) } : null,
+    timePercent: empty ? 0 : pdfDecks.length ? Math.round(pdfDecks.reduce((sum, { material }) => sum + (needFor(material) > 0 ? timeOn(material) / needFor(material) : 1), 0) / pdfDecks.length * 100) : null,
+    questionProgress,
+    answeredCount: answeredIds.length,
+    questionCount: readingQuestions.length,
+    decks: multiPdf ? { read: decksRead, total: pdfDecks.length } : null,
+    videos: videos.length ? { opened: videos.length - unopenedVideos, total: videos.length } : null,
+  };
+
   return (
     <main className="reading-shell tp-fade-in">
+      {/* Phones only (learner.css): one slim bar in place of the site header, back link and title. */}
+      <div className="reading-phonebar">
+        <Link href={routes.courses} className="reading-phonebar__back" aria-label="Back to courses">←</Link>
+        <span className="reading-phonebar__title">{course.title}</span>
+        {!review && <span className="reading-phonebar__progress" aria-label="Progress">{overallProgress(progress)}%</span>}
+      </div>
       <header className="reading-header">
         <div>
           <BackToCourses />
@@ -251,13 +269,13 @@ export default function ReadingGateClient({ course, materials, review = false, c
               </div>
               <nav className="deck-nav" aria-label="Move between course materials">
                 <button type="button" className="tp-btn tp-btn-ghost tp-btn--compact" disabled={deckIndex === 0 || Boolean(activeQuestion)} onClick={() => goTo(deckIndex - 1)}>
-                  ← Previous
+                  ← <span className="deck-nav__word">Previous</span>
                 </button>
                 <span className="deck-nav__count">{deckIndex + 1} of {materials.length}</span>
                 {deckIndex < materials.length - 1
                   ? (
                     <button type="button" className="tp-btn tp-btn-primary tp-btn--compact deck-nav__next" disabled={Boolean(activeQuestion)} title={`Next: ${materials[deckIndex + 1].title}`} onClick={() => goTo(deckIndex + 1)}>
-                      Next →
+                      <span className="deck-nav__word">Next</span> →
                     </button>
                   )
                   : <span className="deck-nav__last">Last one</span>}
@@ -282,16 +300,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
 
         {!review && (
           <aside className="reading-question-panel">
-            <ReadingProgressCard
-              status={empty ? "No material yet" : done ? "Complete" : activeQuestion ? "Answer the question" : "In progress"}
-              time={onPdf && needFor(deck) > 0 ? { label: multiPdf ? "Time on this deck" : "Time", left: deckTimeLeft, percent: Math.round((timeOn(deck) / needFor(deck)) * 100) } : null}
-              timePercent={empty ? 0 : pdfDecks.length ? Math.round(pdfDecks.reduce((sum, { material }) => sum + (needFor(material) > 0 ? timeOn(material) / needFor(material) : 1), 0) / pdfDecks.length * 100) : null}
-              questionProgress={questionProgress}
-              answeredCount={answeredIds.length}
-              questionCount={readingQuestions.length}
-              decks={multiPdf ? { read: decksRead, total: pdfDecks.length } : null}
-              videos={videos.length ? { opened: videos.length - unopenedVideos, total: videos.length } : null}
-            />
+            <ReadingProgressCard {...progress} />
             {checkpointCard}
           </aside>
         )}

@@ -162,6 +162,7 @@ function PickerSkeleton() {
 
 function CourseCardSkeleton() {
   return (
+    <>
     <div className="tp-card course-card">
       <div className="course-card__cover course-card__cover--new">
         <h3 className="tp-display course-card__title"><T w={190} h={17} /></h3>
@@ -176,6 +177,13 @@ function CourseCardSkeleton() {
       </ol>
       <div className="course-card__actions"><Bar h={48} r={12} /></div>
     </div>
+    <div className="course-row course-row--new">
+      <div className="course-row__main">
+        <span className="course-row__mark" />
+        <span className="course-row__text"><T w="70%" /><T w="45%" h={10} /></span>
+      </div>
+    </div>
+    </>
   );
 }
 

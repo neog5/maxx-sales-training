@@ -135,7 +135,8 @@
   .pdf-open-link { margin-left: auto; }
 }
 @media (max-width: 680px) {
-  .pdf-scroll-region { min-height: 520px; height: 72vh; }
+  /* Shorter on phones, so there's page left above and below to scroll with a thumb. */
+  .pdf-scroll-region { min-height: 340px; height: 58vh; }
   .pdf-pages { padding: 14px 12px 28px; gap: 14px; }
 }
 @media (max-width: 430px) {
@@ -172,3 +173,72 @@
   .pdf-fullscreen-panel { width: auto; max-height: 55%; border-left: 0; border-top: 1px solid var(--border); }
 }
 .reading-workspace.is-review { grid-template-columns: minmax(0, 1fr); }
+
+/* Phones and tablets: the reading question panel sits below the reader, out of sight. When a
+   question opens it slides up as a sheet over the bottom of the reader instead. */
+@media (max-width: 1100px) {
+  .reading-question-panel .reading-question-card.is-idle,
+  .reading-question-panel .reading-question-card.is-complete { display: none; }
+  .reading-question-panel .reading-question-card.is-active {
+    position: fixed; z-index: 40; min-height: 0; max-height: 62vh; overflow-y: auto; overscroll-behavior: contain;
+    left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--accent-line); box-shadow: 0 -10px 40px rgba(17,35,69,.25);
+    animation: checkpointSheetUp .28s ease-out;
+  }
+}
+@keyframes checkpointSheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .reading-question-panel .reading-question-card.is-active { animation: none; } }
+
+/* -- Phones: the reader is its own app-like screen --------------------------------------
+   The site header, back link and title give way to one slim sticky bar (back, course,
+   progress), the PDF toolbar is a single row without the document name, and the PDF fills the
+   rest of the screen. Questions slide up as a sheet (above); progress details sit below. */
+.reading-phonebar { display: none; }
+@media (max-width: 680px) {
+  body:has(.reading-shell) .site-nav { display: none; }
+  .reading-shell { padding-top: 0; }
+  .reading-header { display: none; }
+  .reading-phonebar {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; min-height: 48px;
+    margin: 0 -16px 8px; padding: env(safe-area-inset-top, 0px) 16px 0 8px;
+    border-bottom: 1px solid var(--border); background: var(--card);
+  }
+  .reading-phonebar__back { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 10px; color: var(--accent-strong); font-size: 22px; font-weight: 700; text-decoration: none; }
+  .reading-phonebar__back:active { background: var(--accent-dim); }
+  .reading-phonebar__title { flex: 1; min-width: 0; overflow: hidden; color: var(--surface-dark); font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .reading-phonebar__progress { flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; background: var(--accent-dim); color: var(--accent-strong); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .deck-bar { flex-wrap: nowrap; gap: 8px; margin-bottom: 8px; }
+  .deck-tabs { flex: 1 1 auto; }
+  .deck-nav { gap: 6px; }
+  .deck-nav__word, .deck-nav__count, .deck-nav__last { display: none; }
+
+  .pdf-toolbar { flex-direction: row; align-items: center; min-height: 0; padding: 6px 8px; gap: 6px; }
+  .pdf-document-meta { display: none; }
+  .pdf-toolbar-actions { flex: 1; justify-content: space-between; gap: 6px; }
+  .pdf-fullscreen-button, .pdf-open-link { margin-left: 0; }
+  .pdf-viewer-shell.is-fullscreen .pdf-document-meta { display: flex; }
+
+  /* Fill the screen under the bar, the toolbar and, with several materials, the tabs. */
+  .pdf-scroll-region { height: calc(100dvh - 112px); min-height: 320px; }
+  .reading-workspace:has(.deck-bar) .pdf-scroll-region { height: calc(100dvh - 160px); }
+
+  .reading-footer { position: sticky; bottom: 8px; flex-direction: row; align-items: center; padding: 6px 6px 6px 12px; }
+  .reading-footer > span { text-align: left; }
+  .reading-footer .tp-btn { width: auto; }
+}
+
+/* The sheet's Hide / Show question control: phones and tablets only. */
+.checkpoint-sheet-toggle { display: none; }
+@media (max-width: 1100px) {
+  .reading-question-panel .reading-question-card.is-active .checkpoint-sheet-toggle {
+    display: block; float: right; margin: -6px -6px 4px 8px; padding: 6px 10px; border: 0; border-radius: 8px;
+    background: var(--surface2); color: var(--dim); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .reading-question-panel .reading-question-card.is-tucked { padding: 0; overflow: hidden; }
+  .reading-question-panel .reading-question-card.is-tucked > :not(.checkpoint-sheet-toggle) { display: none; }
+  .reading-question-panel .reading-question-card.is-tucked .checkpoint-sheet-toggle {
+    float: none; width: 100%; margin: 0; padding: 14px 16px; border-radius: 0; background: var(--accent); color: #fff; text-align: center;
+  }
+}

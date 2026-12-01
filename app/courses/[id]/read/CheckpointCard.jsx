@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import BigTick from "@/components/BigTick";
 import Skeleton from "@/components/Skeleton";
 import StatusBadge from "@/components/StatusBadge";
@@ -66,14 +69,28 @@ function ActiveCheckpoint({ question, location, selectedAnswer, feedback, checki
 // `location` describes where the active question sits, e.g. "deck 2, page 4".
 // Not shown at all for a course without reading questions.
 export default function CheckpointCard({ loading, questionCount, answeredCount, activeQuestion, location, selectedAnswer, feedback, checking, onSelect, onAction }) {
+  // Phones: the question sheet can be tucked away to look at the page, then brought back.
+  // Stored by question id, so the next question always opens in full.
+  const [hiddenId, setHiddenId] = useState(null);
   if (loading) {
     return <div className="tp-card reading-question-card"><CheckpointSkeleton /></div>;
   }
 
   if (!questionCount) return null;
 
+  const allAnswered = questionCount > 0 && answeredCount === questionCount;
+  // On phones the open question slides up over the reader (see learner.css), so nobody has to
+  // know to scroll down for it; the idle and finished states are hidden there.
+  const state = activeQuestion ? "is-active" : allAnswered ? "is-complete" : "is-idle";
+  const tucked = Boolean(activeQuestion) && hiddenId === activeQuestion.id;
   return (
-    <div className="tp-card reading-question-card">
+    <div className={`tp-card reading-question-card ${state}${tucked ? " is-tucked" : ""}`} role={activeQuestion ? "dialog" : undefined} aria-label={activeQuestion ? "Reading question" : undefined}>
+      {activeQuestion && (
+        <button type="button" className="checkpoint-sheet-toggle" aria-expanded={!tucked}
+          onClick={() => setHiddenId(tucked ? null : activeQuestion.id)}>
+          {tucked ? "Show question ▴" : "Hide ▾"}
+        </button>
+      )}
       {activeQuestion ? (
         <ActiveCheckpoint
           question={activeQuestion}
@@ -84,7 +101,7 @@ export default function CheckpointCard({ loading, questionCount, answeredCount, 
           onSelect={onSelect}
           onAction={onAction}
         />
-      ) : questionCount > 0 && answeredCount === questionCount ? (
+      ) : allAnswered ? (
         <div className="reading-question-complete tp-fade-in">
           <BigTick size={64} />
           <div className="tp-display">All questions answered</div>
