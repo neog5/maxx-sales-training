@@ -503,9 +503,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .profile-attempt-table__row > div:first-child strong, .profile-attempt-table__row > div:first-child small { display: block; }
 .profile-attempt-table__row > div:first-child small { margin-top: 3px; color: var(--faint); font-size: 13px; }
 .mandatory-status { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; white-space: nowrap; }
-.mandatory-status::before { content: ""; width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--success); }
+/* The dot is a span, not ::before, so the phone table's "Mandatory" label (::before) can sit beside it. */
+.mandatory-status__dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--success); }
 .mandatory-status.is-unmet { color: var(--danger); }
-.mandatory-status.is-unmet::before { background: var(--danger); }
+.mandatory-status.is-unmet .mandatory-status__dot { background: var(--danger); }
 .profile-attempt-date { color: var(--faint); font-size: 14px; }
 
 /* Attempt detail */
@@ -577,7 +578,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .bank-heading { align-items: flex-start; flex-direction: column; }
   .bank-heading .tp-btn { width: 100%; }
   .question-item { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px; }
-  .question-media--assessment { width: 100%; margin-left: 0; }
+  .question-media--assessment { width: 100%; max-height: 30vh; margin-left: 0; }
+  .question-media--attempt, .question-media--review { max-height: 30vh; }
   .suggestion-launch, .suggestion-panel__header, .suggestion-panel__footer { align-items: stretch; flex-direction: column; }
   .suggestion-launch label { justify-content: space-between; }
   .suggestion-options { grid-template-columns: 1fr; }
@@ -590,7 +592,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .reading-footer .tp-btn { width: 100%; }
   .assessment-page { padding: 30px 18px 64px; }
   .assessment-card { padding: 18px; }
-  .assessment-question { grid-template-columns: 28px 1fr; gap: 7px; }
+  /* Number and Mandatory on one row, the question across the whole card below them. */
+  .assessment-question { display: block; }
+  .assessment-question > div { display: contents; }
+  .assessment-question__number { float: left; width: 28px; height: 28px; margin-right: 8px; font-size: 13px; }
+  .assessment-question .question-mandatory-badge { display: inline-flex; margin: 3px 0 0; }
+  .assessment-question h2 { clear: both; padding-top: 10px; font-size: 18px; }
   .assessment-options { margin-left: 0; }
   .assessment-submit { bottom: 12px; }
   .assessment-submit .tp-btn { width: 100%; }
@@ -599,12 +606,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .assessment-result-card__copy { width: 100%; text-align: center; }
   .assessment-result-card__copy h1 { font-size: 22px; }
   .assessment-review-card { padding: 17px; }
-  .question-performance, .question-performance.is-compact { grid-template-columns: 1fr; }
-  .question-performance__item, .question-performance.is-compact .question-performance__item { border-right: 0; border-bottom: 1px solid var(--divider); }
-  .question-performance__item:last-child, .question-performance.is-compact .question-performance__item:last-child { border-bottom: 0; }
+  /* 2×2 on phones, without the one-line description under each type. */
+  .question-performance, .question-performance.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .question-performance__item { padding: 12px 14px; border-bottom: 1px solid var(--divider); }
+  .question-performance__item:nth-child(2n) { border-right: 0; }
+  .question-performance__item:nth-last-child(-n+2):nth-child(odd), .question-performance__item:last-child { border-bottom: 0; }
+  .question-performance__heading { gap: 6px; }
+  .question-performance__heading small { display: none; }
+  .question-performance__heading > div, .question-performance__heading > span:first-child { min-width: 0; }
+  .question-performance__heading strong { font-size: 13.5px; }
+  .question-performance__heading .tp-mono { font-size: 13px; }
+  .question-performance__track { margin: 8px 0 6px; }
   .attempt-detail-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
   .attempt-question { padding: 18px; }
   .question-media--attempt, .attempt-question__options, .attempt-question__explanation, .attempt-question__unanswered { margin-left: 0; }
+  /* Attempt review on phones: the three results side by side, the question across the whole
+     card under its number and badges, and "Correct answer" / "Their answer" under the option. */
+  .attempt-detail-heading { gap: 8px; }
+  .metric-grid--attempt { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
+  .metric-grid--attempt .metric-card { padding: 12px; border-radius: 12px; }
+  .metric-grid--attempt .metric-value { font-size: 22px; }
+  .metric-grid--attempt .metric-card::after { display: none; }
+  .attempt-question__header { display: block; }
+  .attempt-question__header > .assessment-question__number { float: left; width: 28px; height: 28px; margin-right: 8px; font-size: 13px; }
+  .attempt-question__badges { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; align-items: center; }
+  .metric-grid--attempt small .phone-only { display: inline; }
+  .metric-grid--attempt .metric-card > small.hide-phone { display: none; }
+  .attempt-question__header h2 { clear: both; margin-top: 10px; font-size: 18px; }
+  .review-option { flex-direction: column; gap: 2px; }
+  .review-option strong:empty { display: none; }
   .skeleton-nav-links { display: none; }
 }
 
@@ -742,10 +772,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .required-course__name small { color: var(--faint); font-size: 13px; }
 .required-course__status { color: var(--danger); font-size: 13px; font-weight: 700; }
 .required-course__status.is-passed { color: var(--success); }
-.required-course__remove { padding: 5px 9px; font-size: 13px; }
 @media (max-width: 760px) {
   .required-course { grid-template-columns: 24px 1fr auto; }
-  .required-course__remove { grid-column: 2 / -1; justify-self: start; }
+  /* A course given directly: name across the row, then status on the left and
+     Required/Optional with × on the right, on one second line. */
+  .required-course.has-actions { row-gap: 6px; }
+  .required-course.has-actions .required-course__name { grid-column: 2 / -1; }
+  .required-course.has-actions .required-course__status { grid-column: 2; grid-row: 2; }
+  .required-course.has-actions > .access-row__actions { grid-column: 3; grid-row: 2; }
 }
 
 /* Searchable pickers and member lists */

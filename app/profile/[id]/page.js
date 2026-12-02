@@ -209,7 +209,7 @@ export default async function ProfilePage({ params }) {
                     <div className="tp-mono cell-meta" data-label="Score">{attempt.score}%</div>
                     <div className="cell-side"><StatusBadge tone={attempt.passed ? "success" : "danger"}>{attempt.passed ? "Passed" : "Not passed"}</StatusBadge></div>
                     <div className={`${summary.mandatoryPassed ? "mandatory-status is-met" : "mandatory-status is-unmet"} ${summary.mandatoryCount ? "cell-meta" : "cell-hide"}`} data-label="Mandatory">
-                      {summary.mandatoryCount ? `${summary.mandatoryCorrectCount} of ${summary.mandatoryCount} correct` : "—"}
+                      {summary.mandatoryCount ? <><span className="mandatory-status__dot" aria-hidden="true" />{summary.mandatoryCorrectCount} of {summary.mandatoryCount} correct</> : "—"}
                     </div>
                     <div className="profile-attempt-date cell-meta"><LocalDate value={attempt.submitted_at} /></div>
                     <div className="cell-action"><Link href={routes.attempt(person.id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>

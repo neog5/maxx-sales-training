@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { confirmAction } from "@/components/ConfirmDialog";
 import { useMemo, useState } from "react";
-import { REQUIRED_HINT, RequiredSelect, requiredMessage } from "@/components/AssignmentControls";
+import { RequiredSelect, requiredMessage } from "@/components/AssignmentControls";
 import MemberList from "@/components/MemberList";
 import MultiPicker from "@/components/MultiPicker";
 import { byName } from "@/lib/people";
@@ -183,7 +183,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
             <MemberList people={members} onRemove={removeMember} busy={busy} emptyText="No members yet" />
 
             <div className="course-admin__subhead">Courses ({groupAssignments.length})</div>
-            <p className="course-admin__hint">Members can see only the courses given to this group (or to them), plus courses open to everyone. {REQUIRED_HINT}</p>
+            <p className="course-admin__hint">Members can see only the courses given to this group (or to them), plus courses open to everyone.</p>
             {groupAssignments.length > 0 ? (
               <div className="member-list__rows access-rows">
                 {groupAssignments.map((assignment) => {
@@ -196,7 +196,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
                       </span>
                       <span className="access-row__actions">
                         <RequiredSelect assignment={assignment} label={course.title} onChange={setRequired} disabled={busy} />
-                        <button type="button" className="tp-btn tp-btn-ghost member-list__remove" aria-label={`Remove ${course.title}`} disabled={busy} onClick={() => unassignCourse(assignment.id)}>Remove</button>
+                        <button type="button" className="tp-btn tp-btn-ghost member-list__remove" aria-label={`Remove ${course.title}`} title="Remove" disabled={busy} onClick={() => unassignCourse(assignment.id)}>×</button>
                       </span>
                     </div>
                   );

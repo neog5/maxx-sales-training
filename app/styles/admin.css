@@ -52,6 +52,7 @@
   .course-decks__meta, .course-decks__time, .course-decks__open { order: 2; }
   .course-decks__row .course-decks__meta { flex: 1 1 0; min-width: 0; padding-left: 4px; overflow: visible; white-space: normal; line-height: 1.35; }
   .course-decks__row .course-decks__time { flex: 0 0 auto; }
+  .course-decks__row .course-decks__time .tp-input { width: 52px; }
   .course-decks__row > span:empty { display: none; }
 }
 
@@ -125,11 +126,8 @@
 .access-rows { margin-bottom: 8px; }
 .member-list__row > .access-row__actions { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
 .access-row__actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.required-training__hint { margin: 18px 0 6px; }
-@media (max-width: 760px) {
-  .required-course > .access-row__actions { grid-column: 2 / -1; justify-self: start; }
-}
-.attempt-optional { margin-left: 6px; color: var(--faint); font-size: 12.5px; }
+/* "· optional" sits after the course name, so the Passed / Not passed badges line up. */
+.attempt-optional { color: var(--faint); font-size: 12.5px; }
 .profile-stats-label { margin: 28px 0 10px; }
 .profile-summary__email { text-transform: none; }
 
@@ -143,3 +141,12 @@
 /* Course material: Save changes / Discard, shown only while a title or time is edited. */
 .course-decks__save { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; }
 .course-decks__saved { color: var(--success); font-size: 14px; font-weight: 700; }
+
+/* Insights attempt log on phones: two lines. Name and result, then the course (cut short if
+   long) with score and date on the right. "Score" and "optional" are left out to keep it quiet. */
+@media (max-width: 760px) {
+  .attempt-table__row > .attempt-table__course { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; }
+  .attempt-table__row > .cell-meta[data-label="Score"]::before { content: none; }
+  .attempt-table__row > .attempt-table__date { color: var(--faint); font-size: 13px; }
+  .attempt-table__row .attempt-optional { display: none; }
+}

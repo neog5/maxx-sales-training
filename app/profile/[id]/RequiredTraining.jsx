@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { REQUIRED_HINT, RequiredSelect } from "@/components/AssignmentControls";
+import { RequiredSelect } from "@/components/AssignmentControls";
 import MultiPicker from "@/components/MultiPicker";
 import Notice from "@/components/Notice";
 import useMutation from "@/hooks/useMutation";
@@ -72,10 +72,8 @@ export default function RequiredTraining({ personId, canEdit, showGroups, groups
       <span className="access-row__actions">
         <RequiredSelect assignment={assignment} label={course.title} disabled={busy}
           onChange={(row, nextRequired) => mutate("assignment-required", () => supabase.from("course_assignments").update({ required: nextRequired }).eq("id", row.id))} />
-        <button type="button" className="tp-btn tp-btn-ghost required-course__remove" disabled={busy}
-          onClick={() => mutate("unassign-course", () => supabase.from("course_assignments").delete().eq("id", assignment.id))}>
-          Remove
-        </button>
+        <button type="button" className="tp-btn tp-btn-ghost member-list__remove" aria-label={`Remove ${course.title}`} title="Remove" disabled={busy}
+          onClick={() => mutate("unassign-course", () => supabase.from("course_assignments").delete().eq("id", assignment.id))}>×</button>
       </span>
     );
   }
@@ -120,7 +118,7 @@ export default function RequiredTraining({ personId, canEdit, showGroups, groups
         <div className={showGroups ? "course-admin__subhead" : "course-admin__subhead course-admin__subhead--first"}>Required courses</div>
         <div className="required-course-list">
           {required.map((course) => (
-            <div className="required-course" key={course.id}>
+            <div className={canEdit && directByCourse.has(course.id) ? "required-course has-actions" : "required-course"} key={course.id}>
               <span className={`required-course__mark ${course.passed ? "is-passed" : ""}`} aria-label={course.passed ? doneLabel(course) : notDoneLabel(course, attempted)}>{course.passed ? "✓" : ""}</span>
               <span className="required-course__name">
                 <strong>{course.title}</strong>
@@ -141,7 +139,7 @@ export default function RequiredTraining({ personId, canEdit, showGroups, groups
             <div className="course-admin__subhead">Optional courses</div>
             <div className="required-course-list">
               {optional.map((course) => (
-                <div className="required-course" key={course.id}>
+                <div className={canEdit && directByCourse.has(course.id) ? "required-course has-actions" : "required-course"} key={course.id}>
                   <span className={`required-course__mark ${course.passed ? "is-passed" : ""}`} aria-label={course.passed ? doneLabel(course) : notDoneLabel(course, attempted)}>{course.passed ? "✓" : ""}</span>
                   <span className="required-course__name">
                     <strong>{course.title}</strong>
@@ -161,7 +159,6 @@ export default function RequiredTraining({ personId, canEdit, showGroups, groups
         {canEdit && (
           <>
             <div className="course-admin__subhead">Give a course</div>
-            <p className="course-admin__hint required-training__hint">{REQUIRED_HINT}</p>
             <MultiPicker items={courseOptions} excludeIds={alreadyGiven} placeholder="Find courses by title or code…" noun="course" busy={busy} chooseRequired
               onAdd={(ids, isRequired) => mutate("assign-courses", () => supabase.from("course_assignments").insert(ids.map((courseId) => ({ course_id: courseId, user_id: personId, required: isRequired }))))} />
           </>

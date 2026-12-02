@@ -2,10 +2,6 @@
 
 // Controls for giving a course to a group or person as required or optional (migration 015).
 
-export const REQUIRED_HINT = (
-  <><strong>Required</strong>: must complete. <strong>Optional</strong>: can take.</>
-);
-
 // "Required" or "Optional" for one assignment, changed in place.
 export function RequiredSelect({ assignment, label, onChange, disabled }) {
   return (

@@ -56,18 +56,18 @@ export default async function AttemptPage({ params }) {
           <div className="tp-card metric-card">
             <div className="tp-label">Score</div>
             <div className="tp-mono metric-value">{attempt.score}%</div>
-            <small>Passing score: {attempt.courses?.pass_threshold ?? "—"}%</small>
+            <small><span className="hide-phone">Passing score</span><span className="phone-only">Pass</span>: {attempt.courses?.pass_threshold ?? "—"}%</small>
           </div>
           <div className="tp-card metric-card">
-            <div className="tp-label">Questions correct</div>
+            <div className="tp-label">Correct<span className="hide-phone"> answers</span></div>
             <div className="tp-mono metric-value">{correctCount} of {total}</div>
-            <small>{total ? Math.round((correctCount / total) * 100) : 0}% accuracy</small>
+            <small className="hide-phone">{total ? Math.round((correctCount / total) * 100) : 0}% accuracy</small>
           </div>
           {mandatoryCount > 0 && (
             <div className={`tp-card metric-card mandatory-metric ${mandatoryPassed ? "is-met" : "is-unmet"}`}>
-              <div className="tp-label">Mandatory questions</div>
+              <div className="tp-label">Mandatory</div>
               <div className="tp-mono metric-value">{mandatoryCorrectCount} of {mandatoryCount}</div>
-              <small>{mandatoryPassed ? "All mandatory questions correct" : "All mandatory questions must be right"}</small>
+              <small className="hide-phone">{mandatoryPassed ? "All mandatory questions correct" : "All mandatory questions must be right"}</small>
             </div>
           )}
         </div>
