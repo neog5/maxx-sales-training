@@ -13,21 +13,13 @@ Shows who has completed their required training.
   - **Compliant**: every required course passed;
   - **Not compliant**: something outstanding (the courses are listed under the status);
   - **Nothing assigned**: no required courses.
-- Narrow it down with the search box (name or email), the group menu, and the status buttons.
+- Click a group's card to show only that group. Narrow it down further with the search box (name or email) and the status buttons.
+- Click a column title to sort by it; click again to reverse. This works on every admin table.
 - **Export CSV** downloads exactly the rows you're looking at.
-
-### Watchlists
-
-Watchlists let you follow a team, such as "My team". Only you can see them, and they don't change what anyone can see or has to complete.
-
-1. On the Dashboard, under **☆ Watchlists**, click **+ Create a watchlist…** and give it a name.
-2. Add people by searching their name or email, or paste a list of emails.
-3. Click the watchlist to filter the Dashboard to those people. Click it again to show everyone.
-4. Use **✎** to rename it, change who's on it, or delete it.
 
 ## Insights
 
-Overall numbers (people, attempts, pass rate, average score), the people with the lowest pass rates, how people do on different kinds of questions, and a log of every attempt. Click **Review** to see exactly what someone answered.
+Overall numbers (people, attempts, pass rate, average score), the people with the lowest pass rates, and how people do on different kinds of questions, all counting required courses only. Then a log of every attempt, with optional courses marked. Click **Review** to see exactly what someone answered.
 
 ## Who can see a course
 
@@ -113,7 +105,6 @@ Training groups are how you give courses to many people at once, such as *Titan 
 
 Removing someone from a group, or deleting a group, takes those courses away from them (unless they get them another way) but keeps their results. **View compliance** opens the Dashboard for that group.
 
-Groups are different from **watchlists**: groups decide what people can see and must complete; watchlists are private lists for keeping an eye on people.
 
 ## People and profiles
 

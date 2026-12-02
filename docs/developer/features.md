@@ -17,11 +17,13 @@ How each part of the portal behaves and where its code lives. For what users see
 `app/courses/page.js` loads the active, unarchived courses the database lets the person open (`can_open`, migration 015), the person's completed attempts, reading sessions, certificates and `required_courses()`.
 
 - **Required courses** are those in `required_courses()` for the person. Everything else they can open (optional assignments and courses open to everyone) is under **Other courses**, marked optional. Courses they haven't been given never reach the page: the database hides them.
+- **Admins** can open every course, so for them the page also filters: only courses given to them (directly or through a group), open to everyone, or already started. Every course is still under Admin → Courses.
 - `CourseCatalog.jsx` shows the tiles and filters them in the browser by code, title and description (every typed word must match).
-- **Tile badge** (`app/courses/CourseCard.jsx`), first match wins: *Completed* (passed, or reading-only with certificate; also a big green tick), *Not passed yet*, *In progress* (has a reading session), *Not started*. The cover strip uses the same status colour: grey, orange, red or green.
+- **Tile badge** (`app/courses/CourseCard.jsx`), first match wins: *Completed* (passed, or reading-only with certificate; also a big green tick), *Locked* (every attempt used, see [Attempt limit](#attempt-limit)), *Not passed yet*, *In progress* (has a reading session), *Not started*. The cover strip uses the same status colour: grey, orange, red or green.
 - The tile's checklist shows *Read the course* → *Pass the assessment* → *Get your certificate*, ticked as each is done. Reading-only courses skip the assessment.
-- One button goes to the next step: *Start course* / *Continue reading* (reading page, which creates or resumes the reading session), *Take assessment* / *Retake assessment*, *View certificate*.
-- The tile doesn't know about the attempt limit: someone who is locked out still sees *Retake assessment* and finds out on the quiz page.
+- One button goes to the next step: *Start course* / *Continue course* (reading page, which creates or resumes the reading session), *Take assessment* / *Retake assessment*, *View certificate*. Once the material is done, a second button, *Review course material*, keeps it one click away.
+- A **locked** course (attempts used up; `attemptAllowance` with the person's `attempt_unlocks`) says "Out of attempts. Ask your admin for more." and its button opens the material instead of the assessment.
+- **Phones** (`max-width: 680px`) get one compact row per course instead of the tile (both are rendered; CSS shows one). A status icon shows where it stands (empty circle, half circle, retry arrow, tick). While only the material is left the whole row opens it; once it's done the row shows **Material** plus **Assessment** or **Certificate** pills.
 
 ## Reading (`/courses/[id]/read`)
 
@@ -65,7 +67,7 @@ The database picks, stores and grades every attempt (migration 011); the browser
 ## Certificates (`/certificates/[id]`)
 
 - Issued by the database the **first** time someone passes a course, or finishes the reading of a reading-only course. Retakes don't issue another. See [Data model](data-model.md#training-records).
-- The page shows the certificate and offers **Download PDF** and **Open to print**. The PDF is built in the browser: `lib/certificate-pdf.js` draws the name, course title and completion date onto `public/certificates/template.pdf` using the layout in `CERTIFICATE_TEMPLATE` (`lib/certificates.js`). Text shrinks to fit. The date uses the viewer's time zone.
+- The page shows the certificate and offers **Download PDF** and **Open to print**. The PDF is built in the browser: `lib/certificate-pdf.js` draws the name, course title and completion date onto `public/certificates/template.pdf` using the layout in `CERTIFICATE_TEMPLATE` (`lib/certificates.js`). Text shrinks to fit its area: names down to 16pt (about 51 characters fit), course titles down to 14pt (about 80 characters). The date uses the viewer's time zone.
 - To change the design, see [Operations](operations.md#changing-the-certificate-template).
 
 ## Compliance (`lib/compliance.js`)
@@ -117,10 +119,10 @@ UI: `SuggestionLauncher.jsx` and `SuggestionPanel.jsx`. Server: `app/api/admin/q
 ## Admin: people and groups
 
 - **Training groups** (`/admin/training-groups`, `GroupsClient.jsx`): create, rename, delete groups; add or remove members (search or paste emails); give courses to the whole group, each Required or Optional. *View compliance* opens the Dashboard filtered to that group.
-- **Dashboard** (`/admin`, `ComplianceDashboardClient.jsx`): a card for everyone plus one per training group, then a table of each person's completed/assigned courses and status. Filter by search, group or watchlist, and status. `?group=` and `?status=` preselect them. **Export CSV** downloads the filtered rows: Name, Role, Groups, Completed, Assigned, Status.
-- **Watchlists** (`WatchlistBar.jsx`): private lists of people that admins make to follow a team. They only filter the Dashboard.
-- **People** (`/admin/people`): everyone with search, role and status filters and sorting, attempts, average score and pass rate. Archived people show only under the *Archived* status. **Invites** (`InvitePanel.jsx`): paste email addresses, optionally pick a training group, and withdraw invites nobody has used. The database emails each invite if Resend and `portal_url` are set up.
-- **Insights** (`/admin/insights`): totals, the 6 people with the lowest pass rate, accuracy by question type (mandatory, image-based…), and the full attempt log with links to each attempt review.
+- **Dashboard** (`/admin`, `ComplianceDashboardClient.jsx`): a card for everyone plus one per training group (the cards are the group filter), then a table of each person's completed/required courses and status. Filter by search and status; sort by any column. `?group=` and `?status=` preselect them. **Export CSV** downloads the filtered rows: Name, Role, Training groups, Completed, Assigned, Status. (Watchlists were removed on 27 Nov 2026; their tables are unused.)
+- **Sorting**: every admin table (Dashboard, People, Courses, the Insights attempt log, a person's attempts) sorts by clicking a column title, again to reverse, via `components/SortableTable.jsx`. Text sorts A→Z, numbers and dates largest first; rows without a value stay at the bottom.
+- **People** (`/admin/people`): everyone with search, role and status filters and sortable columns, attempts, average score and pass rate (required courses only). Archived people show only under the *Archived* status. **Invites** (`InvitePanel.jsx`): paste email addresses, optionally pick a training group, and withdraw invites nobody has used. The database emails each invite if Resend and `portal_url` are set up.
+- **Insights** (`/admin/insights`): totals, the people with the lowest pass rate, and accuracy by question type (mandatory, image-based…), all counting required courses only; then the full attempt log, optional attempts marked, with links to each attempt review.
 - **Profile** (`/profile/[id]`): role editor (admins), **Archive person / Restore person** (`ArchiveEditor.jsx`; admins for learners, super admins for admins), required and optional courses with reasons, Required/Optional and Remove for direct assignments, training groups, locked assessments with *Allow 3 more attempts*, certificates, stats and every attempt. **Attempt review** (`/profile/[id]/attempts/[attemptId]`) shows the frozen questions with the person's answers.
 
 ## Admin email alerts

@@ -47,7 +47,7 @@ Defined in `lib/roles.js` (labels and helpers) and in the database (`profiles.ro
 | Role | Helper flags | Can |
 |---|---|---|
 | `learner` | none | Take their courses; see their own results and certificates. Default for every sign-up. |
-| `admin` | `isAdmin` | Learner, plus the Dashboard, People, Insights, everyone's profiles, private watchlists, courses, decks, questions, who can see each course, training groups, assignments, archiving, approving more attempts, changing roles (except super admin) |
+| `admin` | `isAdmin` | Learner, plus the Dashboard, People, Insights, everyone's profiles, courses, decks, questions, who can see each course, training groups, assignments, archiving, approving more attempts, changing roles (except super admin) |
 | `super_admin` | all of the above, `isSuperAdmin` | Admin, plus deleting courses with no training records, and granting or removing super admin |
 
 Every role can be assigned courses and counts toward compliance. Nobody can change their own role in the app, and admins can't change a super admin's role. The database enforces the role rules with the `prevent_profile_privilege_escalation` trigger.
@@ -66,7 +66,7 @@ app/
   profile/[id]/                     person's training, role, groups, attempts, certificates
     attempts/[attemptId]/           review of one past attempt
   admin/
-    page.js                         compliance Dashboard (+ watchlists)
+    page.js                         compliance Dashboard
     people/                         People directory
     insights/                       Insights and attempt log
     training-groups/                training groups, members, group assignments

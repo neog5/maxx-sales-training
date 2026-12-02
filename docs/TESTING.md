@@ -102,7 +102,7 @@ Result key: ✅ pass · ❌ fail · ⏭ not run.
 | C10a | Titan learner / Normal learner | Courses page, after giving a hidden course to Titan Distributors only | The Titan learner sees it; the Normal learner doesn't, and its read URL says it isn't available |
 | C11 | Admin | Delete "Test group" | Gone; its members no longer need its courses |
 
-### D. Dashboard and watchlists
+### D. Dashboard
 
 | ID | As | Steps | Expected |
 |---|---|---|---|
@@ -110,12 +110,11 @@ Result key: ✅ pass · ❌ fail · ⏭ not run.
 | D2 | Admin | Click a training-group card | Table filters to that group; counts on the status buttons update |
 | D3 | Admin | Status buttons: Not compliant / Compliant / Nothing assigned | Table filters correctly |
 | D4 | Admin | Search by name, then by email | Both find the person |
-| D5 | Admin | Export CSV | File downloads with Name, Role, Groups, Completed, Assigned, Status for the filtered rows |
-| D7 | Admin | ☆ Watchlists → "+ Create a watchlist…" → name "My team" | Pill appears, selected; editor opens below |
-| D8 | Admin | Editor → add people (search and paste) | Pill count updates; table filters to them |
-| D9 | Admin | Click the pill again | Back to everyone |
-| D10 | Admin | ✎ → rename, then Delete | Renamed, then removed |
-| D11 | Super admin | Look at the Dashboard after D7 | The admin's watchlist is not visible |
+| D5 | Admin | Export CSV | File downloads with Name, Role, Training groups, Completed, Assigned, Status for the filtered rows |
+| D6 | Admin | Click each column title on the Dashboard, then again | Sorts by that column, then reverses; people with no value stay at the bottom |
+| D7 | Admin | Same on Courses, the Insights attempt log and a profile's attempts | Each sorts the same way |
+| D8 | Admin (with no courses given to them) | Open Courses (the learner page) | Only courses open to everyone or already started show, not every course |
+| D9 | Learner with 3 failed attempts on a course | Open Courses | That course shows **Locked**, "Out of attempts. Ask your admin for more.", and its button opens the material |
 
 ### E. Learner experience
 

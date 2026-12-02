@@ -19,6 +19,5 @@ How to use the Maxx Sales Training portal. Pick the guide for your role (it's sh
 | **Required course** | A course you must complete, given to you directly or through a training group |
 | **Optional course** | A course you can see and take, but don't have to |
 | **Training group** | A group of people, set up by admins, who are given the same courses |
-| **Watchlist** | A private list of people an admin follows; doesn't change anyone's training |
 | **Compliant** | Every required course has been passed |
 | **Archived** | A retired course: no longer available, results kept |

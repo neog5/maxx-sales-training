@@ -11,7 +11,7 @@ How to take your training in the Maxx Sales Training portal.
 
 ## Your courses
 
-After signing in you see your courses as tiles. Type in the search box at the top to find a course by name.
+After signing in you see your courses: as tiles on a computer, as a list on a phone. Type in the search box at the top to find a course by name.
 
 - **Required courses** are the ones you must complete. Your company tracks whether you've completed them.
 - **Other courses** are optional: you can take them, but they don't count toward your requirements. You only see courses that have been made available to you.
@@ -23,9 +23,12 @@ Each tile shows where you are:
 | Not started | You haven't opened the course yet |
 | In progress | You've started the course material |
 | Not passed yet | You've taken the assessment but not passed yet |
+| Locked | You've used all your attempts; ask your admin for more |
 | Completed | You've finished the course (a large green tick also appears) |
 
-The colour at the top of each tile matches its badge: grey for not started, orange for in progress, red for not passed yet, green for completed. The tile lists the steps with a tick next to each one you've finished. The orange button always takes you to the next step: **Start course**, **Continue course**, **Take assessment** or **View certificate**.
+The colour at the top of each tile matches its badge: grey for not started, orange for in progress, red for not passed yet, green for completed. The tile lists the steps with a tick next to each one you've finished. The orange button always takes you to the next step: **Start course**, **Continue course**, **Take assessment** or **View certificate**. Once you've finished the material, **Review course material** opens it again.
+
+On a phone, tap a course to continue it. Once you've finished its material, the course shows two buttons instead: **Material** to read it again, and **Assessment** (or **Certificate**).
 
 ## Step 1: Course material
 

@@ -118,7 +118,7 @@ One certificate per person per course (unique). Read your own (reports read all)
 
 **`course_assignments`**: gives a course to a group or a person, which lets them see and open it. `required` (default true) makes it count toward their requirements; false makes it optional. Exactly one of `group_id` or `user_id` is set. Unique per course and target. Admin-only writes; people can see assignments that apply to them.
 
-**`view_groups`** and **`view_group_members`**: private watchlists. Only the owner can see or change them (not even a super admin can see someone else's), and only admins can create them. They never affect what anyone must complete.
+**`view_groups`** and **`view_group_members`**: private watchlists, **unused since 27 Nov 2026** (removed from the app; the tables stay so nothing breaks). Only the owner can see or change them (not even a super admin can see someone else's), and only admins can create them. They never affect what anyone must complete.
 
 ### Audit
 
