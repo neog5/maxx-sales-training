@@ -13,16 +13,18 @@ export default async function AttemptPage({ params }) {
   const { id, attemptId } = await params;
   const { supabase, profile: viewer } = await requireSelfOrReports(id);
 
-  const [person, attempt] = await Promise.all([
+  const [person, attempt, requiredRows] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("id", id).maybeSingle().then((result) => mustFind(result, "this person")),
     supabase
       .from("quiz_attempts")
-      .select("id, score, passed, submitted_at, courses(title, code, pass_threshold)")
+      .select("id, course_id, score, passed, submitted_at, courses(title, code, pass_threshold)")
       .eq("id", attemptId)
       .eq("user_id", id)
       .eq("status", "completed")
       .maybeSingle()
       .then((result) => mustFind(result, "the attempt")),
+    // Courses this person must complete now, to say when the attempt was for an optional one.
+    supabase.rpc("required_courses").eq("user_id", id).then((result) => must(result, "required courses") || []),
   ]);
 
   const questions = must(
@@ -36,6 +38,7 @@ export default async function AttemptPage({ params }) {
   ) || [];
   const { total, correctCount, mandatoryCount, mandatoryCorrectCount, mandatoryPassed } = summarizeAnswers(questions);
   const name = displayName(person);
+  const optional = !requiredRows.some((row) => row.course_id === attempt.course_id);
 
   return (
     <div>
@@ -47,7 +50,7 @@ export default async function AttemptPage({ params }) {
           <div>
             <div className="tp-label">Attempt review</div>
             <h1 className="tp-display">{attempt.courses?.title || "Assessment attempt"}</h1>
-            <p>{name} · submitted <LocalDate value={attempt.submitted_at} withTime /></p>
+            <p>{name} · submitted <LocalDate value={attempt.submitted_at} withTime />{optional && " · optional course"}</p>
           </div>
           <StatusBadge tone={attempt.passed ? "success" : "danger"} className="attempt-detail-result">{attempt.passed ? "Passed" : "Not passed"}</StatusBadge>
         </div>

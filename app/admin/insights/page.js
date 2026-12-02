@@ -134,7 +134,7 @@ export default async function InsightsPage() {
               {allAttempts.map((attempt) => (
                 <div key={attempt.id} className="attempt-table__row data-table__row">
                   <div className="cell-main"><Link className="profile-link" href={routes.profile(attempt.user_id)}>{personById.has(attempt.user_id) ? displayName(personById.get(attempt.user_id)) : "Team member"}</Link></div>
-                  <div className="attempt-table__course cell-meta">{attempt.courses?.title}{!requiredIds.has(attempt.id) && <small className="attempt-optional"> · optional</small>}</div>
+                  <div className="attempt-table__course cell-meta"><span className="attempt-table__title">{attempt.courses?.title}</span>{!requiredIds.has(attempt.id) && <small className="attempt-optional"> · optional</small>}</div>
                   <div className="tp-mono cell-meta" data-label="Score">{attempt.score}%</div>
                   <div className="cell-side"><StatusBadge tone={attempt.passed ? "success" : "danger"}>{attempt.passed ? "Passed" : "Not passed"}</StatusBadge></div>
                   <div className="tp-mono cell-hide">{questionsByAttempt.get(attempt.id) || 0}</div>

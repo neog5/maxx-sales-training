@@ -143,10 +143,11 @@
 .course-decks__saved { color: var(--success); font-size: 14px; font-weight: 700; }
 
 /* Insights attempt log on phones: two lines. Name and result, then the course (cut short if
-   long) with score and date on the right. "Score" and "optional" are left out to keep it quiet. */
+   long) with score and date on the right. "Score" is left out; "· optional" stays after the course name. */
 @media (max-width: 760px) {
-  .attempt-table__row > .attempt-table__course { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; }
+  .attempt-table__row > .attempt-table__course { display: flex; flex: 1 1 0; }
+  .attempt-table__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .attempt-table__course .attempt-optional { flex: none; white-space: pre; }
   .attempt-table__row > .cell-meta[data-label="Score"]::before { content: none; }
   .attempt-table__row > .attempt-table__date { color: var(--faint); font-size: 13px; }
-  .attempt-table__row .attempt-optional { display: none; }
 }
