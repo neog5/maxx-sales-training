@@ -5,15 +5,17 @@ import StatusBadge from "@/components/StatusBadge";
 import TopNav from "@/components/TopNav";
 import { calculateQuestionPerformance, summarizeAnswers } from "@/lib/assessment";
 import { requireSelfOrReports } from "@/lib/auth";
-import { must, mustFind } from "@/lib/db";
+import { must, mustFind, requireUuid } from "@/lib/db";
 import { displayName } from "@/lib/people";
 import { routes } from "@/lib/routes";
 
 export default async function AttemptPage({ params }) {
   const { id, attemptId } = await params;
+  requireUuid(id);
+  requireUuid(attemptId);
   const { supabase, profile: viewer } = await requireSelfOrReports(id);
 
-  const [person, attempt, requiredRows] = await Promise.all([
+  const [person, attempt, requiredRows, questions] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("id", id).maybeSingle().then((result) => mustFind(result, "this person")),
     supabase
       .from("quiz_attempts")
@@ -25,17 +27,15 @@ export default async function AttemptPage({ params }) {
       .then((result) => mustFind(result, "the attempt")),
     // Courses this person must complete now, to say when the attempt was for an optional one.
     supabase.rpc("required_courses").eq("user_id", id).then((result) => must(result, "required courses") || []),
-  ]);
-
-  const questions = must(
-    await supabase
+    // Only shown once the attempt above is found for this person.
+    supabase
       .from("attempt_questions")
       .select("id, position, question_text, image_url, is_mandatory, options, correct_index, explanation, selected_index, is_correct")
-      .eq("attempt_id", attempt.id)
+      .eq("attempt_id", attemptId)
       .order("position", { ascending: true })
-      .order("id", { ascending: true }),
-    "the attempt's questions"
-  ) || [];
+      .order("id", { ascending: true })
+      .then((result) => must(result, "the attempt's questions") || []),
+  ]);
   const { total, correctCount, mandatoryCount, mandatoryCorrectCount, mandatoryPassed } = summarizeAnswers(questions);
   const name = displayName(person);
   const optional = !requiredRows.some((row) => row.course_id === attempt.course_id);

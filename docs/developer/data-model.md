@@ -150,6 +150,8 @@ Called by the app with `.rpc()`:
 | `start_attempt(p_course_id)` | Needs a finished reading and an attempt left. Resumes the in-progress attempt, or starts one. The set is every active mandatory main-test question, topped up with random optional ones to `max(5, round(mandatory ÷ 0.6))`, in random order. Returns `{ attempt_id, attempts_left, questions }`, the questions **without answers** (`attempt_id` is null when the course has no questions). | Quiz |
 | `submit_attempt(p_attempt_id, p_answers)` | `p_answers` maps each attempt question id to the chosen option index, and every question needs a valid answer. Grades, completes the attempt and returns the score, pass/fail, counts, `attempts_left`, `certificate_id` and the questions with correct answers and explanations. | Quiz |
 | `required_courses()` | `(user_id, course_id)` pairs everyone must complete: required direct and group assignments combined (optional ones don't count), active unarchived courses only. Admins get everyone; others get only their own rows. | Courses, Dashboard, Profile |
+| `create_course(p_course, p_materials)` | Inserts a course and its PDFs (`[{ title, pdf_url }]`, in order) in one transaction and returns the course id (migration 022). Runs as the caller, so the usual policies apply. | Add a course |
+| `reorder_course_materials(p_course_id, p_ids)` | Sets the order of a course's material in one transaction. `p_ids` must list every material of the course; otherwise it fails with "The course material changed" (migration 022). Runs as the caller. | Course material |
 
 Used inside the database:
 

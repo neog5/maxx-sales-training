@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { matchesSearch } from "@/lib/people";
 
 const RESULT_LIMIT = 50;
 
@@ -30,14 +31,10 @@ export default function MultiPicker({ items, excludeIds = [], onAdd, placeholder
 
   const excluded = useMemo(() => new Set(excludeIds), [excludeIds]);
   const available = useMemo(() => items.filter((item) => !excluded.has(item.id)), [items, excluded]);
-  const matches = useMemo(() => {
-    const terms = normalize(query).split(/\s+/).filter(Boolean);
-    if (!terms.length) return available;
-    return available.filter((item) => {
-      const haystack = normalize(`${item.label} ${item.sublabel || ""} ${item.keywords || ""}`);
-      return terms.every((term) => haystack.includes(term));
-    });
-  }, [available, query]);
+  const matches = useMemo(
+    () => available.filter((item) => matchesSearch(`${item.label} ${item.sublabel || ""} ${item.keywords || ""}`, query)),
+    [available, query]
+  );
   const shown = matches.slice(0, RESULT_LIMIT);
   const labelById = useMemo(() => new Map(items.map((item) => [item.id, item.label])), [items]);
 

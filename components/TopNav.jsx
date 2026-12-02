@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { initial } from "@/lib/people";
+import { displayName, initial } from "@/lib/people";
 import { ROLE_LABELS, isAdmin } from "@/lib/roles";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
@@ -22,8 +21,8 @@ const ADMIN_SECTIONS = [
 function currentSection(pathname, viewerId) {
   const admin = ADMIN_SECTIONS.find(({ href }) => (href === routes.admin ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)));
   if (admin) return admin.href;
-  if (pathname.startsWith(routes.courses) || pathname.startsWith("/certificates")) return routes.courses;
-  if (pathname.startsWith("/profile/") && !pathname.startsWith(routes.profile(viewerId))) return routes.people;
+  if (pathname.startsWith(routes.courses) || pathname.startsWith(routes.certificate(""))) return routes.courses;
+  if (pathname.startsWith(routes.profile("")) && !pathname.startsWith(routes.profile(viewerId))) return routes.people;
   return "";
 }
 
@@ -33,22 +32,24 @@ export default function TopNav({ profile }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const section = currentSection(pathname, profile?.id);
   const admin = isAdmin(profile?.role);
-
-  // While the side menu is open the page behind it doesn't scroll, and Esc closes it.
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const closeOnEscape = (event) => { if (event.key === "Escape") setDrawerOpen(false); };
-    document.addEventListener("keydown", closeOnEscape);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-      document.body.style.overflow = "";
-    };
-  }, [drawerOpen]);
-  const [hidden, setHidden] = useState(false);
   const accountRef = useRef(null);
+  const menuRef = useRef(null);
+  const drawerRef = useRef(null);
+
+  // The side menu is a native modal <dialog>: page behind is inert, Esc closes, focus stays inside.
+  useEffect(() => {
+    const drawer = drawerRef.current;
+    if (!drawer) return;
+    if (drawerOpen && !drawer.open) {
+      drawer.showModal();
+      drawer.querySelector(".nav-drawer__close")?.focus();
+    } else if (!drawerOpen && drawer.open) {
+      drawer.close();
+    }
+  }, [drawerOpen]);
 
   // Like YouTube: the bar slides away while scrolling down and comes back on any scroll up.
   useEffect(() => {
@@ -71,20 +72,17 @@ export default function TopNav({ profile }) {
     };
   }, []);
 
-  useEffect(() => {
-    function closeMenu(event) {
-      if (event.key === "Escape" || (event.type === "pointerdown" && !accountRef.current?.contains(event.target))) {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", closeMenu);
-    document.addEventListener("keydown", closeMenu);
-    return () => {
-      document.removeEventListener("pointerdown", closeMenu);
-      document.removeEventListener("keydown", closeMenu);
-    };
-  }, []);
+  // The account menu is a popover (Esc or a tap outside closes it). It sits in the top layer,
+  // so place it under the avatar (under the bar on phones) just before it opens.
+  function placeMenu() {
+    const menu = menuRef.current;
+    const account = accountRef.current;
+    if (!menu || !account) return;
+    const phone = window.matchMedia("(max-width: 760px)").matches;
+    const anchor = (phone ? account.closest(".site-nav") : account).getBoundingClientRect();
+    menu.style.top = `${anchor.bottom + 12}px`;
+    menu.style.right = `${phone ? 18 : document.documentElement.clientWidth - anchor.right}px`;
+  }
 
   async function signOut() {
     await createClient().auth.signOut();
@@ -106,7 +104,7 @@ export default function TopNav({ profile }) {
         </Link>
 
         <div className="site-nav__actions">
-          {isAdmin(profile?.role) && (
+          {admin && (
             <nav className="site-nav__primary" aria-label="Primary navigation">
               <Link href={routes.courses} className={`site-nav__link ${pathname.startsWith(routes.courses) ? "is-active" : ""}`}>Courses</Link>
               <Link href={routes.admin} className={`site-nav__link ${pathname.startsWith(routes.admin) ? "is-active" : ""}`}>Admin</Link>
@@ -118,37 +116,47 @@ export default function TopNav({ profile }) {
               className="site-nav__avatar"
               aria-label="Open profile menu"
               aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
+              popoverTarget="site-nav-menu"
+              onClick={() => { if (!menuOpen) placeMenu(); }}
             >
               {initial(profile?.full_name)}
             </button>
-            {menuOpen && (
-              <div className="site-nav__menu">
-                <div className="site-nav__menu-name">
-                  <span>{profile?.full_name || "User"}</span>
-                  <small>{ROLE_LABELS[profile?.role] || "Learner"}</small>
-                </div>
-                {profile?.id && (
-                  <Link href={routes.profile(profile.id)} className="site-nav__menu-link" onClick={() => setMenuOpen(false)}>
-                    <span aria-hidden="true">○</span> View profile
-                  </Link>
-                )}
-                <button type="button" className="site-nav__menu-link is-signout" onClick={signOut}>
-                  <span aria-hidden="true">↗</span> Sign out
-                </button>
+            <div
+              ref={menuRef}
+              id="site-nav-menu"
+              className="site-nav__menu"
+              popover="auto"
+              onToggle={(event) => setMenuOpen(event.currentTarget.matches(":popover-open"))}
+            >
+              <div className="site-nav__menu-name">
+                <span>{displayName(profile)}</span>
+                <small>{ROLE_LABELS[profile?.role] || "Learner"}</small>
               </div>
-            )}
+              {profile?.id && (
+                <Link href={routes.profile(profile.id)} className="site-nav__menu-link" onClick={() => menuRef.current?.hidePopover()}>
+                  <span aria-hidden="true">○</span> View profile
+                </Link>
+              )}
+              <button type="button" className="site-nav__menu-link is-signout" onClick={signOut}>
+                <span aria-hidden="true">↗</span> Sign out
+              </button>
+            </div>
           </div>
         </div>
       </div>
-      {/* Rendered into <body>: the bar's blur would otherwise trap a full-screen panel inside it. */}
-      {drawerOpen && createPortal(
-        <div className="nav-drawer" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" className="nav-drawer__backdrop" aria-label="Close menu" onClick={() => setDrawerOpen(false)} />
+      {/* Fills the screen in the top layer; a tap outside the panel lands on the dialog and closes it. */}
+      {admin && (
+        <dialog
+          ref={drawerRef}
+          className="nav-drawer"
+          aria-label="Menu"
+          onClose={() => setDrawerOpen(false)}
+          onClick={(event) => { if (event.target === event.currentTarget) setDrawerOpen(false); }}
+        >
           <nav className="nav-drawer__panel">
             <div className="nav-drawer__head">
               <img src="/maxx-ortho-logo.png" alt="Maxx Orthopedics" />
-              <button type="button" className="nav-drawer__close" aria-label="Close menu" onClick={() => setDrawerOpen(false)} autoFocus>×</button>
+              <button type="button" className="nav-drawer__close" aria-label="Close menu" onClick={() => setDrawerOpen(false)}>×</button>
             </div>
             <Link href={routes.courses} className="nav-drawer__link" aria-current={section === routes.courses ? "page" : undefined} onClick={() => setDrawerOpen(false)}>My courses</Link>
             <div className="nav-drawer__label">Admin</div>
@@ -156,8 +164,7 @@ export default function TopNav({ profile }) {
               <Link key={href} href={href} className="nav-drawer__link" aria-current={section === href ? "page" : undefined} onClick={() => setDrawerOpen(false)}>{label}</Link>
             ))}
           </nav>
-        </div>,
-        document.body,
+        </dialog>
       )}
     </header>
   );

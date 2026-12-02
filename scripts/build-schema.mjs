@@ -23,14 +23,16 @@ const migrations = readdirSync(new URL("migrations/", dir))
   .map((f) => `migrations/${f}`);
 const files = ["setup.sql", "requested-changes.sql", ...migrations];
 
+// Ends the run with a message and exit code 1, after the connection is closed.
+class Stop extends Error {}
+
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await client.connect();
 try {
   const host = new URL(url.replace(/^postgres(ql)?:/, "http:")).hostname;
   const { rows } = await client.query("select to_regclass('public.profiles') is not null as built");
   if (rows[0].built) {
-    console.error(`Stopped: ${host} already has public.profiles. This script is for empty projects only.`);
-    process.exit(1);
+    throw new Stop(`Stopped: ${host} already has public.profiles. This script is for empty projects only.`);
   }
   console.log(`Building on ${host}: ${files.length} files`);
   for (const file of files) {
@@ -38,8 +40,7 @@ try {
       await client.query(readFileSync(new URL(file, dir), "utf8"));
       console.log(`  ok  ${file}`);
     } catch (error) {
-      console.error(`  FAILED  ${file}: ${error.message}`);
-      process.exit(1);
+      throw new Stop(`  FAILED  ${file}: ${error.message}`);
     }
   }
   const buckets = await client.query(
@@ -49,10 +50,13 @@ try {
   const expected = { "course-pdfs": false, "course-videos": false, "question-images": true };
   const wrong = Object.entries(expected).filter(([id, pub]) => !buckets.rows.some((b) => b.id === id && b.public === pub));
   if (wrong.length) {
-    console.error("Bucket check FAILED for:", wrong.map(([id]) => id).join(", "));
-    process.exit(1);
+    throw new Stop(`Bucket check FAILED for: ${wrong.map(([id]) => id).join(", ")}`);
   }
   console.log("Done. Next: npm run test:db with the same SUPABASE_DB_URL.");
+} catch (error) {
+  if (!(error instanceof Stop)) throw error;
+  console.error(error.message);
+  process.exitCode = 1;
 } finally {
   await client.end();
 }

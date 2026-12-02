@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 /* Maxx brand palette: Blue #174A7C, Orange #F78E1E, Dark Blue #112345, Gray #D1D3D4, Soft Blue #848DAF */
 :root {
   --bg: #F5F6F8; --surface: #174A7C; --surface-dark: #112345; --surface2: #F2F4F7; --surface3: #E5E9EF;
@@ -23,7 +21,7 @@
 html, body { padding: 0; margin: 0; color-scheme: light; }
 html { scroll-behavior: smooth; }
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-inter), sans-serif;
   background:
 var(--bg);
   color: var(--text);
@@ -41,7 +39,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Layout and type utilities */
 .tp-page { max-width: var(--page-max); margin: 0 auto; padding: 32px 24px 64px; }
-.tp-display { font-family: 'Inter', sans-serif; font-weight: 700; letter-spacing: -.022em; }
+.tp-display { font-family: var(--font-inter), sans-serif; font-weight: 700; letter-spacing: -.022em; }
 .tp-mono { font-variant-numeric: tabular-nums; }
 .tp-fade-in { animation: tpFade .35s ease backwards; }
 /* Ends on transform: none so a faded-in page never traps position: fixed children (the phone question sheet). */
@@ -70,7 +68,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Buttons, cards and form controls */
 .tp-btn {
-  font-family: 'Inter', sans-serif; font-weight: 600; font-size: 15.5px;
+  font-family: var(--font-inter), sans-serif; font-weight: 600; font-size: 15.5px;
   border-radius: 12px; padding: 10px 18px; cursor: pointer; border: 1px solid transparent;
   transition: filter .15s, transform .1s, background .15s, border-color .15s, box-shadow .15s; letter-spacing: .01em;
   display: inline-flex; align-items: center; justify-content: center; line-height: 1.2;
@@ -91,7 +89,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tp-card { background: var(--card); border: 1px solid #E6EAF0; border-radius: 16px; box-shadow: var(--shadow-soft); }
 .tp-input {
   background: #F8F9FB; border: 1px solid var(--border); border-radius: 10px;
-  color: var(--text); padding: 11px 13px; font-family: 'Inter', sans-serif; font-size: 15.5px;
+  color: var(--text); padding: 11px 13px; font-family: var(--font-inter), sans-serif; font-size: 15.5px;
   width: 100%; outline: none; transition: border-color .15s, box-shadow .15s, background .15s;
   min-height: 44px;
 }
@@ -134,7 +132,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .site-nav__avatar { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface); color: #fff; box-shadow: none; cursor: pointer; font-size: 16px; font-weight: 800; transition: background .15s, box-shadow .15s, transform .1s; }
 .site-nav__avatar:hover, .site-nav__avatar[aria-expanded="true"] { color: #fff; background: var(--surface-dark); box-shadow: 0 0 0 4px rgba(247,142,30,.13); }
 .site-nav__avatar:active { transform: scale(.96); }
-.site-nav__menu { position: absolute; top: calc(100% + 12px); right: 0; width: 232px; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 16px 36px rgba(17,35,69,.16); }
+/* Popover in the top layer; TopNav sets top/right when it opens. */
+.site-nav__menu { position: fixed; inset: auto; margin: 0; overflow: visible; color: inherit; width: 232px; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 16px 36px rgba(17,35,69,.16); }
 .site-nav__menu-name { display: flex; flex-direction: column; gap: 3px; padding: 10px 11px 13px; border-bottom: 1px solid var(--divider); margin-bottom: 5px; overflow: hidden; color: var(--text); font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .site-nav__menu-name small { color: var(--faint); font-size: 13px; font-weight: 500; }
 .site-nav__menu-link { width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 11px; border: 0; border-radius: 7px; color: var(--dim); background: transparent; cursor: pointer; font-size: 14.5px; font-weight: 600; text-align: left; text-decoration: none; }
@@ -155,8 +154,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .site-nav__menu-button span::before, .site-nav__menu-button span::after { content: ""; position: absolute; left: 0; }
 .site-nav__menu-button span::before { top: -6px; }
 .site-nav__menu-button span::after { top: 6px; }
-.nav-drawer { position: fixed; inset: 0; z-index: 100; }
-.nav-drawer__backdrop { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: rgba(17,35,69,.4); cursor: pointer; animation: tpFade .2s ease both; }
+/* Native modal <dialog>, full screen and see-through; the panel inside is the visible part. */
+.nav-drawer { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: hidden; }
+.nav-drawer::backdrop { background: rgba(17,35,69,.4); animation: tpFade .2s ease both; }
 .nav-drawer__panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(300px, 84vw); display: flex; flex-direction: column; gap: 2px; padding: max(12px, env(safe-area-inset-top, 0px)) 12px 16px; overflow-y: auto; background: var(--card); box-shadow: 12px 0 40px rgba(17,35,69,.2); animation: navDrawerIn .22s ease-out both; }
 .nav-drawer__head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; padding: 0 4px; }
 .nav-drawer__head img { width: 96px; height: auto; }
@@ -167,7 +167,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nav-drawer__link:active { background: var(--surface2); }
 .nav-drawer__link[aria-current="page"] { background: var(--accent-dim); color: var(--accent-strong); box-shadow: inset 3px 0 0 var(--accent); }
 @keyframes navDrawerIn { from { transform: translateX(-100%); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .nav-drawer__panel, .nav-drawer__backdrop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-drawer__panel, .nav-drawer::backdrop { animation: none; } }
 .page-heading { margin-bottom: 28px; }
 .page-heading h1 { font-size: 32.5px; font-weight: 700; letter-spacing: -.03em; margin: 5px 0 7px; color: var(--surface); }
 .page-heading p { max-width: 620px; color: var(--dim); font-size: 16px; margin: 0; }
@@ -441,7 +441,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .assessment-card { padding: 23px 24px; border-radius: 16px; }
 .assessment-question { display: grid; grid-template-columns: 36px 1fr; align-items: start; gap: 8px; margin-bottom: 15px; }
 .assessment-question__number { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--surface2); color: var(--faint); font-variant-numeric: tabular-nums; font-size: 15px; }
-.assessment-question h2 { margin: 3px 0 0; color: var(--text); font-family: 'Inter', sans-serif; font-size: 19px; font-weight: 600; line-height: 1.5; letter-spacing: -.01em; }
+.assessment-question h2 { margin: 3px 0 0; color: var(--text); font-family: var(--font-inter), sans-serif; font-size: 19px; font-weight: 600; line-height: 1.5; letter-spacing: -.01em; }
 .assessment-question .question-mandatory-badge { margin-bottom: 4px; }
 .assessment-options { display: flex; flex-direction: column; gap: 10px; margin-left: 44px; }
 .assessment-options .tp-opt { width: 100%; color: var(--text); text-align: left; min-height: 52px; font-size: 17px; }
@@ -544,7 +544,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .site-nav__primary { gap: 0; }
   .site-nav__link { font-size: 14px; }
   .site-nav__account { padding-left: 8px; }
-  .site-nav__menu { position: fixed; right: 18px; }
   /* Phones: one bar. The admin tabs row goes; the bar's menu (TopNav) covers it. */
   .admin-nav { display: none; }
   .page-heading h1 { font-size: 28px; }
@@ -669,8 +668,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .course-admin-table__row small { color: var(--faint); font-size: 13px; }
 .course-status { display: inline-flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 700; }
 .course-status small { color: var(--faint); font-weight: 500; }
-.course-status--live { color: var(--success); }
-.course-status--hidden { color: var(--warn); }
 .course-status--archived { color: var(--dim); }
 .course-admin__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
 .course-admin__fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -920,7 +917,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .data-table__row > .cell-main { order: 0; flex: 1 1 0; min-width: 0; }
   .data-table__row > .cell-side { order: 0; flex: 0 0 auto; margin-left: auto; }
   .data-table__row > .cell-meta { order: 2; flex: 0 1 auto; min-width: 0; color: var(--dim); font-size: 13.5px; white-space: nowrap; }
-  .data-table__row > .cell-meta[data-label]::before { content: attr(data-label) " "; color: var(--faint); font-family: "Inter", sans-serif; }
+  .data-table__row > .cell-meta[data-label]::before { content: attr(data-label) " "; color: var(--faint); font-family: var(--font-inter), sans-serif; }
   .data-table__row > .cell-meta .tp-badge { padding: 1px 7px; font-size: 12px; }
   .data-table__row > .cell-hide, .data-table__row .compliance-progress__track { display: none; }
   .data-table__row .compliance-progress { display: inline; }
@@ -1029,7 +1026,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .course-search__icon { left: 14px; width: 19px; height: 19px; }
   .section-heading { margin-bottom: 10px; }
   .section-heading h2 { font-size: 19px; }
-  .courses-page .section-heading--spaced, .course-section + .course-section { margin-top: 24px; }
+  .courses-page .course-section + .course-section { margin-top: 24px; }
 }
 
 /* A short value on one line: "Passing score [ 80 ] %". */
@@ -1048,9 +1045,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .segmented__option input:disabled { cursor: default; }
 .segmented__option:has(input:disabled) span { opacity: .6; }
 
-/* In-app confirm dialog (components/ConfirmDialog.jsx): centred box, a bottom sheet on phones. */
-.confirm-dialog { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; }
-.confirm-dialog__backdrop { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: rgba(17,35,69,.45); cursor: default; animation: tpFade .15s ease both; }
+/* In-app confirm dialog (components/ConfirmDialog.jsx): a native modal <dialog>, full screen and
+   see-through, with a centred box (a bottom sheet on phones). A tap outside the box cancels. */
+.confirm-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; background: transparent; color: inherit; overflow: hidden; }
+.confirm-dialog[open] { display: grid; place-items: center; }
+.confirm-dialog::backdrop { background: rgba(17,35,69,.45); animation: tpFade .15s ease both; }
 .confirm-dialog__box { position: relative; width: min(420px, 100%); padding: 20px; border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgba(17,35,69,.3); animation: confirmIn .18s ease-out both; }
 .confirm-dialog__box p { margin: 0 0 18px; color: var(--text); font-size: 16px; line-height: 1.5; }
 .confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -1058,10 +1057,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tp-btn-danger-solid:hover:not(:disabled) { border-color: var(--danger); background: #a83b33; color: #fff; }
 @keyframes confirmIn { from { transform: translateY(8px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 760px) {
-  .confirm-dialog { align-items: end; padding: 0; }
+  .confirm-dialog[open] { align-items: end; padding: 0; }
   .confirm-dialog__box { width: 100%; padding: 20px 16px max(16px, env(safe-area-inset-bottom, 0px)); border-radius: 18px 18px 0 0; animation-name: confirmUp; }
   .confirm-dialog__actions { flex-direction: column-reverse; }
   .confirm-dialog__actions .tp-btn { width: 100%; min-height: 46px; }
 }
 @keyframes confirmUp { from { transform: translateY(100%); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .confirm-dialog__box, .confirm-dialog__backdrop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .confirm-dialog__box, .confirm-dialog::backdrop { animation: none; } }
+/* No page scroll behind an open modal dialog. */
+:root:has(dialog:modal) { overflow: hidden; }

@@ -42,15 +42,18 @@ export default function ResetPasswordPage() {
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setSaving(false);
     if (updateError) {
-      setError(/different from the old/i.test(updateError.message) ? "Please choose a password you haven’t used before." : updateError.message);
+      setError(updateError.code === "same_password" ? "Please choose a password you haven’t used before." : updateError.message);
       return;
     }
     setStatus("saved");
-    setTimeout(() => {
-      router.push(routes.courses);
-      router.refresh();
-    }, 1500);
   }
+
+  // After a short "saved" message, on to the courses (cancelled if the page is left first).
+  useEffect(() => {
+    if (status !== "saved") return;
+    const timer = setTimeout(() => router.replace(routes.courses), 1500);
+    return () => clearTimeout(timer);
+  }, [status, router]);
 
   return (
     <AuthCard>

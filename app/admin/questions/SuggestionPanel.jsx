@@ -1,11 +1,8 @@
 "use client";
 
+import { plural } from "@/lib/format";
 import { isTrueFalse } from "@/lib/question-suggestions";
 import { readingLabel } from "./reading-label";
-
-function plural(count, word) {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
 
 // Generated questions waiting for review, or the progress/error state while generating.
 // Reading suggestions belong to the deck they were generated from (`deckId`).

@@ -1,6 +1,6 @@
-import { must } from "@/lib/db";
+import { must, mustFind } from "@/lib/db";
 
-// Data shared by a course's Overview and Questions tabs. Returns null when there's no such course.
+// Data shared by a course's Overview and Questions tabs. A missing course shows the 404 page.
 export async function loadCourseHeader(supabase, id) {
   const count = (table) => supabase.from(table).select("id", { count: "exact", head: true }).eq("course_id", id);
   const [courseResult, attempts, readings, questions] = await Promise.all([
@@ -9,8 +9,7 @@ export async function loadCourseHeader(supabase, id) {
     count("reading_sessions"),
     count("questions"),
   ]);
-  const course = must(courseResult, "the course");
-  if (!course) return null;
+  const course = mustFind(courseResult, "the course");
   for (const [result, what] of [[attempts, "attempts"], [readings, "reading sessions"], [questions, "questions"]]) must(result, what);
   return { course, recordCount: (attempts.count || 0) + (readings.count || 0), questionCount: questions.count || 0 };
 }

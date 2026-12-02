@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { displayName } from "@/lib/people";
+import { displayName, matchesPerson } from "@/lib/people";
 import { routes } from "@/lib/routes";
 
 const PAGE_SIZE = 25;
@@ -13,13 +13,7 @@ export default function MemberList({ people, onRemove, actions, busy = false, em
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const filtered = useMemo(() => {
-    const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    return people.filter((person) => {
-      const haystack = `${person.full_name || ""} ${person.email || ""}`.toLocaleLowerCase();
-      return terms.every((term) => haystack.includes(term));
-    });
-  }, [people, query]);
+  const filtered = useMemo(() => people.filter((person) => matchesPerson(person, query)), [people, query]);
 
   if (people.length === 0) return <div className="chip-list__empty member-list__empty">{emptyText}</div>;
 

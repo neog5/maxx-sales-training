@@ -8,7 +8,7 @@ import { calculateQuestionPerformance, summarizeAnswers } from "@/lib/assessment
 import { attemptAllowance } from "@/lib/attempts";
 import { requireSelfOrReports } from "@/lib/auth";
 import { isRequirableCourse, passedCoursesByUser } from "@/lib/compliance";
-import { fetchAll, must, mustFind } from "@/lib/db";
+import { fetchAll, must, mustFind, requireUuid } from "@/lib/db";
 import { displayName, initial } from "@/lib/people";
 import { fetchAssignmentsForUser } from "@/lib/queries";
 import { ROLE_LABELS, assignableRoles, isAdmin, isSuperAdmin } from "@/lib/roles";
@@ -20,11 +20,7 @@ import RequiredTraining from "./RequiredTraining";
 import RoleEditor from "./RoleEditor";
 
 // Map<key, rows>, keeping the rows' order.
-function groupBy(rows, key) {
-  const grouped = new Map();
-  for (const row of rows) grouped.set(row[key], [...(grouped.get(row[key]) || []), row]);
-  return grouped;
-}
+const groupBy = (rows, key) => Map.groupBy(rows, (row) => row[key]);
 
 function MetricCard({ label, value }) {
   return (
@@ -38,12 +34,12 @@ function MetricCard({ label, value }) {
 const percent = (value) => (value === null ? "—" : `${value}%`);
 
 export default async function ProfilePage({ params }) {
-  const { id } = await params;
+  const id = requireUuid((await params).id);
   const { supabase, profile: viewer } = await requireSelfOrReports(id);
   const rows = async (query, what) => must(await query, what) || [];
 
   const [person, attempts, memberships, groups, courses, certificates, unlocks, requiredRows] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, role, archived_at, archived_by").eq("id", id).maybeSingle().then((result) => mustFind(result, "this person")),
+    supabase.from("profiles").select("id, full_name, email, role, archived_at, archiver:archived_by(full_name)").eq("id", id).maybeSingle().then((result) => mustFind(result, "this person")),
     rows(
       supabase
         .from("quiz_attempts")
@@ -99,9 +95,6 @@ export default async function ProfilePage({ params }) {
   const archived = Boolean(person.archived_at);
   // Admins archive learners; only super admins archive admins. Nobody archives themselves.
   const canArchive = !isSelf && isAdmin(viewer.role) && (!isAdmin(person.role) || isSuperAdmin(viewer.role));
-  const archiver = person.archived_by
-    ? must(await supabase.from("profiles").select("full_name").eq("id", person.archived_by).maybeSingle(), "who archived this person")
-    : null;
 
   return (
     <div>
@@ -125,7 +118,7 @@ export default async function ProfilePage({ params }) {
 
         {archived && (
           <Notice>
-            Archived <LocalDate value={person.archived_at} />{archiver?.full_name && <> by {archiver.full_name}</>}. {name} can’t sign in to the portal and doesn’t count towards compliance. Their training records are kept.
+            Archived <LocalDate value={person.archived_at} />{person.archiver?.full_name && <> by {person.archiver.full_name}</>}. {name} can’t sign in to the portal and doesn’t count towards compliance. Their training records are kept.
           </Notice>
         )}
 

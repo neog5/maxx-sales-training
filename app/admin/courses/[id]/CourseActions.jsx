@@ -10,15 +10,28 @@ import { removeStoredFiles } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
 import useAdminMutation from "../../useAdminMutation";
 
-// Deletes a deleted course's deck PDFs, videos and question images. Best effort: the course is
+// Every file in a storage folder (list() returns at most `limit` per call).
+async function listFolder(supabase, bucket, folder, limit = 1000) {
+  const names = [];
+  for (let offset = 0; ; offset += limit) {
+    const { data, error } = await supabase.storage.from(bucket).list(folder, { limit, offset });
+    if (error || !data?.length) break;
+    names.push(...data.map((file) => `${folder}/${file.name}`));
+    if (data.length < limit) break;
+  }
+  return names;
+}
+
+// Deletes a deleted course's PDFs, videos and question images. Best effort: the course is
 // already gone, so a failure only leaves unused files behind.
 async function removeCourseFiles(supabase, course, materials) {
   const files = materials.map(storedMaterialFile).filter(Boolean);
-  for (const bucket of [COURSE_PDF_BUCKET, COURSE_VIDEO_BUCKET]) {
-    await removeStoredFiles(supabase, bucket, files.filter((file) => file.bucket === bucket).map((file) => file.path));
-  }
-  const { data: images } = await supabase.storage.from(QUESTION_IMAGE_BUCKET).list(course.id, { limit: 1000 });
-  await removeStoredFiles(supabase, QUESTION_IMAGE_BUCKET, (images || []).map((file) => `${course.id}/${file.name}`));
+  const pathsIn = (bucket) => files.filter((file) => file.bucket === bucket).map((file) => file.path);
+  await Promise.all([
+    removeStoredFiles(supabase, COURSE_PDF_BUCKET, pathsIn(COURSE_PDF_BUCKET)),
+    removeStoredFiles(supabase, COURSE_VIDEO_BUCKET, pathsIn(COURSE_VIDEO_BUCKET)),
+    listFolder(supabase, QUESTION_IMAGE_BUCKET, course.id).then((paths) => removeStoredFiles(supabase, QUESTION_IMAGE_BUCKET, paths)),
+  ]);
 }
 
 // Archive / Restore and Delete, as small buttons beside the course title. What each one does is
@@ -26,7 +39,7 @@ async function removeCourseFiles(supabase, course, materials) {
 export default function CourseActions({ course, viewerRole, recordCount, materials }) {
   const supabase = createClient();
   const router = useRouter();
-  const { run, busy, fail, notices } = useAdminMutation();
+  const { run, busy, notices } = useAdminMutation();
   const archived = Boolean(course.archived_at);
 
   async function setArchived(nextArchived) {

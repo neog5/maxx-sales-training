@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiViewer } from "@/lib/auth";
+import { isUuid } from "@/lib/db";
 import { COURSE_PDF_BUCKET, MAX_PDF_BYTES, materialStoragePathFromUrl, storedDeckSize } from "@/lib/course-materials";
 import {
   DEFAULT_GENERATION_COUNTS,
@@ -17,13 +18,13 @@ import {
 import { isAdmin } from "@/lib/roles";
 
 export const runtime = "nodejs";
-export const maxDuration = 300;
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 // How long OpenRouter can fetch the PDF for: long enough for the request and its repair pass.
 const PDF_LINK_SECONDS = 15 * 60;
 const MODEL_CALL_TIMEOUT_MS = 180_000;
-// Stop a little before maxDuration so we can still answer with a useful error.
+// Our own limit for the whole request (Cloudflare sets none while the admin waits), so the
+// answer is a useful error rather than a request that never ends.
 const REQUEST_BUDGET_MS = 285_000;
 
 function error(message, status) {
@@ -79,10 +80,11 @@ async function postToOpenRouter(body, signal, deadline) {
   throw lastError;
 }
 
-// Returns { response, payload } for one chat completion.
+// Returns { response, payload } for one chat completion. A gateway error page isn't JSON,
+// so its payload is empty rather than a parse error.
 async function callOpenRouter(body, signal, deadline) {
   const response = await postToOpenRouter(body, signal, deadline);
-  return { response, payload: await response.json() };
+  return { response, payload: await response.json().catch(() => ({})) };
 }
 
 export async function POST(request) {
@@ -97,14 +99,16 @@ export async function POST(request) {
     readingCount = DEFAULT_GENERATION_COUNTS.reading,
     mainCount = DEFAULT_GENERATION_COUNTS.main,
   } = await request.json().catch(() => ({}));
-  if (!courseId) return error("A course is required.", 400);
+  if (!isUuid(courseId)) return error("A course is required.", 400);
+  if (materialId && !isUuid(materialId)) return error("That PDF wasn't found.", 400);
   const countError = generationCountError({ reading: readingCount, main: mainCount });
   if (countError) return error(countError, 400);
   const counts = { readingCount, mainCount };
 
-  const { data: course, error: courseError } = await supabase.from("courses").select("id, code, title").eq("id", courseId).maybeSingle();
+  const { data: course, error: courseError } = await supabase.from("courses").select("id, code, title, archived_at").eq("id", courseId).maybeSingle();
   if (courseError) return error("Could not load the course. Please try again.", 500);
   if (!course) return error("Course not found.", 404);
+  if (course.archived_at) return error("This course is archived. Restore it to add questions.", 409);
 
   // Suggestions come from one PDF deck: the one asked for, or the course's first deck.
   // Videos are left out until suggestions can use them (docs/video-materials-plan.md).

@@ -2,6 +2,7 @@
 // proxy runtime is experimental in OpenNext and pushes the Worker over the 3 MB Free plan limit.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
+import { routes } from "@/lib/routes";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 const PROTECTED_PATHS = ["/courses", "/admin", "/profile", "/certificates"];
@@ -24,13 +25,17 @@ export async function middleware(request) {
   const { data: { user } } = await supabase.auth.getUser();
   const { pathname } = request.nextUrl;
 
-  if (!user && PROTECTED_PATHS.some((path) => pathname.startsWith(path))) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-  if (user && pathname.startsWith("/login")) {
-    return NextResponse.redirect(new URL("/courses", request.url));
-  }
+  if (!user && PROTECTED_PATHS.some((path) => pathname.startsWith(path))) return redirectTo(routes.login);
+  if (user && pathname.startsWith(routes.login)) return redirectTo(routes.courses);
   return response;
+
+  // A redirect is a new response, so it must carry any session cookies getUser() just
+  // refreshed; otherwise the browser keeps the old, already-rotated tokens.
+  function redirectTo(path) {
+    const redirect = NextResponse.redirect(new URL(path, request.url));
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
 }
 
 export const config = {
