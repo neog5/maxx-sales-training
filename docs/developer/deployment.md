@@ -69,7 +69,7 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 9. Storage → Settings: raise the global upload limit to **2 GB** (needs the Owner or Administrator role), or video uploads fail.
 10. Authentication → URL Configuration: Site URL `https://training.maxxorthoportal.com`. Add `https://training.maxxorthoportal.com/reset-password` to Redirect URLs.
 11. Set up [sign-in emails (SMTP)](operations.md#sign-in-emails-smtp). Without it, confirmation and forgot-password emails don't reach anyone outside the Supabase organisation.
-12. Set up [admin email alerts](operations.md#admin-email-alerts) in Vault: `resend_api_key`, `portal_url` = `https://training.maxxorthoportal.com`, and `alert_from_email` = `Maxx Ortho Sales Training <alerts@maxxorthoportal.com>`. Leave out `alert_subject_prefix`, so there's no `[DEV]` prefix. To send from `sales-training-alerts@maxxortho.com` instead, first verify `maxxortho.com` in Resend: see [Sending from a maxxortho.com address](operations.md#sending-from-a-maxxorthocom-address).
+12. Set up [admin email alerts](operations.md#admin-email-alerts) in Vault: `resend_api_key`, `portal_url` = `https://training.maxxorthoportal.com`, and `alert_from_email` = `Maxx Ortho Sales Training <sales-training-alerts@maxxorthoportal.com>` (see [The sender address](operations.md#the-sender-address)). Leave out `alert_subject_prefix`, so there's no `[DEV]` prefix.
 
 ### Phase 2 · Production Worker (Cloudflare)
 
@@ -98,7 +98,8 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
    - Test in a private window with an allowed and a non-allowed email. Make sure the application doesn't cover `training.maxxorthoportal.com`.
 23. Disconnect the old Vercel app from the GitHub repo. It still runs a failing check on every pull request.
 24. Watch the first week: Worker logs (error 1102 means the Free plan's CPU limit was hit, so move to Paid), Resend delivery, and the Dashboard.
-25. Start on the agreed [post-launch features](../post-launch-features.md) (first: the phone slide viewer).
+25. Make replies to the sender reach an inbox: set up `sales-training-alerts@maxxorthoportal.com` to forward to the training inbox (see [The sender address](operations.md#the-sender-address)). Until then, replies to invites and alerts bounce. Sending isn't affected.
+26. Start on the agreed [post-launch features](../post-launch-features.md) (first: the phone slide viewer).
 
 ## Before every release
 

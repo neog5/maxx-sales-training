@@ -40,7 +40,7 @@ Setup, once per Supabase project:
 
    ```sql
    select vault.create_secret('re_your_api_key', 'resend_api_key');
-   select vault.create_secret('Maxx Training <alerts@maxxorthoportal.com>', 'alert_from_email');
+   select vault.create_secret('Maxx Ortho Sales Training <sales-training-alerts@maxxorthoportal.com>', 'alert_from_email');
    select vault.create_secret('https://training.maxxorthoportal.com', 'portal_url');  -- for the profile link
    select vault.create_secret('[DEV] ', 'alert_subject_prefix');                      -- dev project only
    ```
@@ -53,23 +53,21 @@ No emails are sent until `resend_api_key` is set. To check what Resend said abou
 select status_code, content from net._http_response order by created desc limit 10;
 ```
 
-### Sending from a maxxortho.com address
+### The sender address
 
-To send as `Maxx Ortho Sales Training <sales-training-alerts@maxxortho.com>` instead of the portal domain:
+Emails come from `Maxx Ortho Sales Training <sales-training-alerts@maxxorthoportal.com>` (agreed 2 Dec 2026). `maxxorthoportal.com` is already verified in Resend, so any address on it works without DNS changes. Set it per project:
 
-1. Resend → **Domains** → **Add domain**: `maxxortho.com`, same region as the other domain.
-2. Resend lists DNS records (an MX and an SPF TXT record on `send.maxxortho.com`, and a DKIM TXT record on `resend._domainkey.maxxortho.com`). Whoever manages the `maxxortho.com` DNS (IT, or the registrar's panel) adds them exactly as shown. They don't touch the company's existing email.
-3. Back in Resend, press **Verify**. DNS can take from minutes to a few hours; the domain shows **Verified** when it's ready.
-4. In the Supabase SQL Editor of each project that should use it:
+```sql
+select vault.update_secret((select id from vault.secrets where name = 'alert_from_email'),
+  'Maxx Ortho Sales Training <sales-training-alerts@maxxorthoportal.com>');
+```
 
-   ```sql
-   select vault.update_secret((select id from vault.secrets where name = 'alert_from_email'),
-     'Maxx Ortho Sales Training <sales-training-alerts@maxxortho.com>');
-   ```
+**Replies** go to the From address, so `sales-training-alerts@maxxorthoportal.com` must receive mail, or replies bounce. Resend only sends; it doesn't forward replies. Set it up once, after the launch (decided 2 Dec 2026; step 25 of the launch plan):
 
-5. Send yourself an invite (People → Invite) and check it arrives and isn't in spam.
+- If `maxxorthoportal.com` has no mailboxes yet: Cloudflare → `maxxorthoportal.com` → **Email** → **Email Routing** → enable it (Cloudflare adds its MX and SPF records), then add the custom address `sales-training-alerts` forwarding to the inbox that should get replies, and confirm that inbox from the email Cloudflare sends.
+- If the domain already has mail hosting (its root has MX records for Microsoft 365, Google Workspace or similar): create `sales-training-alerts` there as a mailbox or an alias to that inbox instead. Don't turn on Email Routing, which would replace those MX records.
 
-The mailbox `sales-training-alerts@` doesn't need to exist to send, but replies to it go nowhere unless IT creates it (or set a reply-to later).
+Resend's own records sit on `send.maxxorthoportal.com`, so either way they're unaffected. Test by replying to an invite.
 
 ## Sign-in emails (SMTP)
 
