@@ -28,7 +28,7 @@ All questions are imported as main test questions with the placeholder explanati
 
 | Code | Course | Reading material | Questions | Status |
 | --- | --- | --- | --- | --- |
-| KNEE-PRIMARY-TECH | Freedom Primary Knee Technique | PDF (MXO-MP00005 R11) | 12 | Ready |
+| KNEE-PRIMARY-TECH | Freedom Primary Knee Technique | PDF (MXO-MP00005 R12, from the official folder; WordPress had R11) | 12 | Ready |
 | KNEE-PARTIAL-TECH | Freedom Partial Knee Technique | PDF (MXO-MP00054 R01) | 8 | Ready |
 | KNEE-REVISION-TECH | Revision Knee Surgical Technique | PDF (MXO-MP00023 R07, 5.8 MB) | 20 | Ready |
 | KNEE-KNOWLEDGE | Freedom Knee Knowledge Base | Google Slides (PDF from PowerPoint) | 18 | Ready |
@@ -51,11 +51,11 @@ These had no quiz in WordPress, only a Cognito Forms acknowledgement. They are i
 | 356 | HIP-TR-STEM-TECH | Libertas TR Stem Surgical Technique | PDF (MXO_LH00019 R01) | Ready |
 | 169 | KNEE-PCK-TECH | Freedom Primary PCK Technique | PDF (MXO-MP00067 R02) | Ready |
 | 185 | TERRITORY-MAP | Sales Territory Map | Map image (15 Apr 2025), turned into a one-page PDF | Ready |
-| 175 | MECH-PROPERTIES | Mechanical Properties and Wear | Google Slides | Needs slides PDF |
-| 207 | COMPLAINT-HANDLING | Complaint Handling | Google Slides | Needs slides PDF |
-| 180 | TRAVEL-EXPENSE | Employee Travel & Expense | Google Slides | Needs slides PDF |
-| 328 | HOSPITAL-PROTOCOL | Hospital Protocol | 4 decks: Aseptic Techniques, Bloodborne Pathogens, HIPAA, OR Protocols | Needs 4 slides PDFs |
-| 337 | SAFETY | Safety | 3 decks: Electrical Safety, Fire Safety, National Patient Safety Goals | Needs 3 slides PDFs |
+| 175 | MECH-PROPERTIES | Mechanical Properties and Wear | PDF from PowerPoint | Ready |
+| 207 | COMPLAINT-HANDLING | Complaint Handling | PDF from PowerPoint (2025 Complaint Handling and Good Document Training) | Ready |
+| 180 | TRAVEL-EXPENSE | Employee Travel & Expense | PDF from PowerPoint (2023) | Ready |
+| 328 | HOSPITAL-PROTOCOL | Hospital Protocol | 4 PDFs from PowerPoint: Aseptic Techniques, Bloodborne Pathogens, HIPAA, OR Protocols | Ready |
+| 337 | SAFETY | Safety | 3 PDFs from PowerPoint: Electrical Safety, Fire Safety, National Patient Safety Goals | Ready |
 
 Business Conduct Standards (WP 202) is not imported: its only lesson was the acknowledgement form, so there is nothing to read.
 
@@ -65,11 +65,11 @@ Any of these can become a tested course later: untick "Reading only" on its admi
 
 9 LearnDash quizzes are not attached to any course: "Basic Science" (4 quizzes, 2 questions in total), two leftover copies of the Knee Anatomy quiz (14 questions each), "Primary Knee Tech Quiz" (empty), and two one-question acknowledgements (Smart Sheet Process, Surgeon Database With Hospital). Learner progress and completions are not imported either.
 
-## Google Slides to download
+## Google Slides decks
 
-Published Slides links can't be exported to PDF, so each deck has to be downloaded from Google Drive (open the deck, **File → Download → PDF**). Save each one into `tmp/wp-import/files/` with the name shown.
+WordPress linked to these published Slides decks. All of them are now PDFs in `tmp/wp-import/files/`, exported from the original PowerPoint files; the links are kept for reference.
 
-| Save as | Deck (published link) |
+| File | Deck (published link) |
 | --- | --- |
 | `165-freedom-knee-knowledge-base.pdf` | [Freedom Knee Knowledge Base](https://docs.google.com/presentation/d/e/2PACX-1vTe0pu3cyZx0nJQ8XXx48fs76LmSFZ0mmUJ28CdIFW9R7kflMtZb_0rBysbtiGfXB7e0uZE0ll8HUB7/pub) |
 | `161-knee-anatomy-and-kinematics.pdf` | [Knee Anatomy and Kinematics](https://docs.google.com/presentation/d/e/2PACX-1vSK8rC7rejVsBz0E9yFw-eYT1UgYSHvQx9gxVSUAdxp12RCdiGg6voqG9WnNz_Z2rlb8HAKPigTKNuD/pub) |
@@ -86,9 +86,13 @@ Published Slides links can't be exported to PDF, so each deck has to be download
 | `337-2-fire-safety.pdf` | [Fire Safety](https://docs.google.com/presentation/d/e/2PACX-1vSpHM2FSSlPXosa8XnLtpo1QjMtJUjUT3znHs3Kdl6OkglGtWr3ROparydGytNbRmLn0BgxuBUkWzVW/pub) |
 | `337-3-national-patient-safety-goals.pdf` | [National Patient Safety Goals](https://docs.google.com/presentation/d/e/2PACX-1vQkheDCG_fS9eC0L6a5d9GpT4izzJNIVRlAHt9qo_fC_4VEGniGpcElGloPIkOl4fnbHdKGp_2G6U6L/pub) |
 
-The first 4 were exported from PowerPoint to PDF on 2026-11-04 and imported. The rest are for the reading-only courses above.
+The first 4 were exported from PowerPoint to PDF on 2026-11-04 and imported. On 2026-12-02 the rest were exported the same way from the official content folder (OneDrive "Sales Training"; Hospital Protocol and Safety decks are in its "Beckie Files" subfolder) and imported into dev. PDFs keep WordPress's order.
+
+That folder also has the question lists as Word files; they match the WordPress questions. Not imported from it: the "Archive - Do Not Use" subfolder, the Primary Knee and Revision Knee sales training call decks (not on WordPress), the PCK technique R01 (WordPress had the newer R02), and the planning and surgeon database spreadsheets.
 
 ## Loading the courses
+
+All 17 courses are on dev (2026-12-02). For production, copy `tmp/wp-import/` (it holds every PDF) to the machine running the loader, then follow the steps below with the production env file.
 
 Multi-deck courses need migration `006_course_materials.sql`. The loader also needs the project's service-role key (Supabase → Project Settings → API), added as `SUPABASE_SERVICE_ROLE_KEY=` in the env file you pass it. Keep that key out of git.
 
@@ -96,4 +100,4 @@ Multi-deck courses need migration `006_course_materials.sql`. The loader also ne
 2. `node scripts/wp-import/load.mjs .env.local` for a dry run that shows what would be added.
 3. `node scripts/wp-import/load.mjs .env.local --apply` to import. Add `--only KNEE-ANATOMY` to import a single course.
 
-Courses are created hidden from learners; check each one, then tick "Visible to learners" on its admin page. Rerunning is safe: courses are matched by code, decks by title and questions by text, and nothing that already exists is changed. Courses that are still waiting for a Slides PDF are skipped.
+Courses are created hidden (given to nobody); check each one, then give it to training groups or people, or open it to everyone, from its admin page. Rerunning is safe: courses are matched by code, decks by title and questions by text, and nothing that already exists is changed. Courses that are still waiting for a Slides PDF are skipped.
