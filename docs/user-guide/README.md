@@ -10,8 +10,7 @@ How to use the Maxx Sales Training portal. Pick the guide for your role (it's sh
 | Word | Meaning |
 |---|---|
 | **Course** | Course material and usually an assessment |
-| **Course material** | The first step of a course: its PDF decks, videos, or both |
-| **Deck** | One PDF in a course |
+| **Course material** | The first step of a course: its PDFs, videos, or both |
 | **Video** | One MP4 video in a course; it counts once you open it |
 | **Reading question** | A question that appears while reading, at a certain page |
 | **Assessment** | The test at the end of a course |

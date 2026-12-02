@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Notice from "@/components/Notice";
+import { confirmAction } from "@/components/ConfirmDialog";
 import StatusBadge from "@/components/StatusBadge";
 import useMutation from "@/hooks/useMutation";
 import { assessmentMix } from "@/lib/assessment";
@@ -65,6 +66,8 @@ export default function QuestionBankClient({ course, materials = [], initialQues
   const deleter = useMutation();
   const [questions, setQuestions] = useState(initialQuestions);
   const [draft, setDraft] = useState(null);
+  // Phones: the AI suggestions card stays folded until asked for (globals.css).
+  const [aiOpen, setAiOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [imageFile, setImageFile] = useState(null);
   const [suggestions, setSuggestions] = useState(null);
@@ -87,6 +90,9 @@ export default function QuestionBankClient({ course, materials = [], initialQues
     setImageFile(null);
     setEditingId(questionId);
     saver.setError("");
+    // The editor opens below the AI panel (or inside the list), often off screen on phones:
+    // bring it into view once it has rendered.
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(".question-editor")?.scrollIntoView({ behavior: "smooth", block: "start" })));
   }
 
   function closeEditor() {
@@ -183,7 +189,7 @@ export default function QuestionBankClient({ course, materials = [], initialQues
 
   async function deleteQuestion(question) {
     if (deleter.busy) return;
-    if (!window.confirm("Delete this question? Past attempts keep their copy of it.")) return;
+    if (!(await confirmAction("Delete this question? Past attempts keep their copy of it.", { confirmLabel: "Delete", danger: true }))) return;
     const deleted = await deleter.run(question.id, () => supabase.from("questions").delete().eq("id", question.id), DELETE_FAILED);
     if (!deleted) return;
     setQuestions((current) => current.filter((row) => row.id !== question.id));
@@ -209,7 +215,14 @@ export default function QuestionBankClient({ course, materials = [], initialQues
           <div className="tp-label">Question bank</div>
           <span className="bank-heading__counts">{mainQuestions.length} assessment · {questions.length - mainQuestions.length} reading {questions.length - mainQuestions.length === 1 ? "checkpoint" : "checkpoints"}{mix.mandatoryCount ? ` · ${mix.mandatoryCount} mandatory` : ""}</span>
         </div>
-        {!readOnly && <button type="button" className="tp-btn tp-btn-primary" onClick={() => openEditor(emptyDraft(course.id))}>+ Add question</button>}
+        {!readOnly && (
+          <div className="bank-heading__actions">
+            <button type="button" className="tp-btn tp-btn-primary" onClick={() => openEditor(emptyDraft(course.id))}>+ Add question</button>
+            {!suggestions && !generating && !suggestionError && generationDeckId && (
+              <button type="button" className="tp-btn tp-btn-ghost bank-heading__ai" aria-expanded={aiOpen} onClick={() => setAiOpen((open) => !open)}>Suggest with AI</button>
+            )}
+          </div>
+        )}
       </div>
 
       {readOnly && <Notice>Archived. Restore the course to edit questions.</Notice>}
@@ -217,11 +230,12 @@ export default function QuestionBankClient({ course, materials = [], initialQues
       <Notice tone="error">{deleter.error}</Notice>
 
       {!readOnly && materials.length > 0 && pdfMaterials.length === 0 && (
-        <Notice>AI suggestions need a PDF deck. Add questions by hand.</Notice>
+        <Notice>AI suggestions need a PDF. Add questions by hand.</Notice>
       )}
 
       {!readOnly && !suggestions && !generating && !suggestionError && generationDeckId && (
         <SuggestionLauncher
+          folded={!aiOpen}
           materials={pdfMaterials}
           deckId={generationDeckId}
           onDeckChange={setGenerationDeckId}

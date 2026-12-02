@@ -98,6 +98,7 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
    - Test in a private window with an allowed and a non-allowed email. Make sure the application doesn't cover `training.maxxorthoportal.com`.
 23. Disconnect the old Vercel app from the GitHub repo. It still runs a failing check on every pull request.
 24. Watch the first week: Worker logs (error 1102 means the Free plan's CPU limit was hit, so move to Paid), Resend delivery, and the Dashboard.
+25. Start on the agreed [post-launch features](../post-launch-features.md) (first: the phone slide viewer).
 
 ## Before every release
 

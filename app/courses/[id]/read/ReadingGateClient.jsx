@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import CheckpointCard from "./CheckpointCard";
 import PdfReader from "./PdfReader";
 import Link from "next/link";
-import ReadingProgressCard, { overallProgress } from "./ReadingProgressCard";
+import ReadingProgressCard from "./ReadingProgressCard";
 import VideoReader from "./VideoReader";
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -52,6 +52,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
   const [progressError, setProgressError] = useState("");
   // Saving can be retried, unlike failing to load the session or checkpoints.
   const [saveError, setSaveError] = useState("");
+  const [showProgress, setShowProgress] = useState(false);
 
   // Minimum seconds for a PDF deck: its own time if an admin set one, else the course's.
   const needFor = (material) => material?.read_seconds ?? course.read_seconds;
@@ -64,6 +65,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
   const multiPdf = pdfDecks.length > 1;
   const timeOn = (material) => Math.min(deckSeconds[material.id] || 0, needFor(material));
   // A deck is read once it has been opened and has had its minimum time.
+  const deckDone = (material, index) => (isVideo(material) ? openedVideos.includes(material.id) : openedDecks.includes(index) && timeOn(material) >= needFor(material));
   const decksRead = pdfDecks.filter(({ material, index }) => openedDecks.includes(index) && timeOn(material) >= needFor(material)).length;
   const decksLeft = pdfDecks.length - decksRead;
   const deckTimeLeft = onPdf ? needFor(deck) - timeOn(deck) : 0;
@@ -176,21 +178,27 @@ export default function ReadingGateClient({ course, materials, review = false, c
 
   function questionLocation(question) {
     const deckNumber = materials.findIndex((material) => material.id === question.material_id) + 1;
-    return `${multiDeck ? `deck ${deckNumber}, ` : ""}page ${question.page_number}`;
+    return `${multiDeck ? `PDF ${deckNumber}, ` : ""}page ${question.page_number}`;
   }
 
   const timeLeftLabel = timing ? `${formatMinutes(deckTimeLeft)} left` : "";
 
-  // The footer button says what's left, in a few words; it becomes the way on once done.
-  function footerLabel() {
-    if (completing) return "Saving…";
-    if (done) return viewOnly ? "Get certificate →" : "Start assessment →";
+  // What's left before the material is done, in a few words: the next thing that's missing.
+  function leftLabel() {
     if (empty) return "No material yet";
+    if (done) return "Done ✓";
     if (activeQuestion) return "Answer the question";
     if (timing) return timeLeftLabel;
     if (remainingQuestions > 0) return `${plural(remainingQuestions, "question")} left`;
-    if (decksLeft > 0) return `${plural(decksLeft, "deck")} left`;
+    if (decksLeft > 0) return `${plural(decksLeft, "PDF")} left`;
     return `${plural(unopenedVideos, "video")} to open`;
+  }
+
+  // The footer button says what's left too; it becomes the way on once done.
+  function footerLabel() {
+    if (completing) return "Saving…";
+    if (done) return viewOnly ? "Get certificate →" : "Start assessment →";
+    return leftLabel();
   }
 
   // Beside the button: only errors, or a tick once everything's done.
@@ -218,8 +226,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
 
   const progress = {
     status: empty ? "No material yet" : done ? "Complete" : activeQuestion ? "Answer the question" : "In progress",
-    time: onPdf && needFor(deck) > 0 ? { label: multiPdf ? "Time on this deck" : "Time", left: deckTimeLeft, percent: Math.round((timeOn(deck) / needFor(deck)) * 100) } : null,
-    timePercent: empty ? 0 : pdfDecks.length ? Math.round(pdfDecks.reduce((sum, { material }) => sum + (needFor(material) > 0 ? timeOn(material) / needFor(material) : 1), 0) / pdfDecks.length * 100) : null,
+    time: onPdf && needFor(deck) > 0 ? { label: multiPdf ? "Time on this PDF" : "Time", left: deckTimeLeft, percent: Math.round((timeOn(deck) / needFor(deck)) * 100) } : null,
     questionProgress,
     answeredCount: answeredIds.length,
     questionCount: readingQuestions.length,
@@ -233,7 +240,18 @@ export default function ReadingGateClient({ course, materials, review = false, c
       <div className="reading-phonebar">
         <Link href={routes.courses} className="reading-phonebar__back" aria-label="Back to courses">←</Link>
         <span className="reading-phonebar__title">{course.title}</span>
-        {!review && <span className="reading-phonebar__progress" aria-label="Progress">{overallProgress(progress)}%</span>}
+        {!review && (
+          <button type="button" className={`reading-phonebar__progress${done ? " is-done" : ""}`} aria-expanded={showProgress}
+            aria-label={`Progress: ${leftLabel()}`} onClick={() => setShowProgress((open) => !open)}>
+            {leftLabel()}
+          </button>
+        )}
+        {/* The Progress card, which sits beside the reader on bigger screens, drops down from here on phones. */}
+        {showProgress && !review && (
+          <button type="button" className="reading-phonebar__panel" aria-label="Close progress" onClick={() => setShowProgress(false)}>
+            <ReadingProgressCard {...progress} />
+          </button>
+        )}
       </div>
       <header className="reading-header">
         <div>
@@ -249,6 +267,17 @@ export default function ReadingGateClient({ course, materials, review = false, c
               without scrolling. What's left to do is in the footer, not repeated up here. */}
           {multiDeck && (
             <div className="deck-bar">
+              {/* Phones: a picker in place of the tabs, which get cut off there (learner.css). */}
+              <label className="deck-picker">
+                <span className="tp-sr-only">Course material</span>
+                <select value={deckIndex} disabled={Boolean(activeQuestion)} onChange={(event) => goTo(Number(event.target.value))}>
+                  {materials.map((material, index) => (
+                    <option key={material.id} value={index}>
+                      {index + 1}. {material.title}{!review && index !== deckIndex && deckDone(material, index) ? " ✓" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="deck-tabs" role="group" aria-label="Course materials">
                 {materials.map((material, index) => (
                   <button
@@ -260,7 +289,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
                     title={activeQuestion ? "Answer the reading question first" : material.title}
                     onClick={() => openDeck(index)}
                   >
-                    {!review && index !== deckIndex && (isVideo(material) ? openedVideos.includes(material.id) : openedDecks.includes(index) && timeOn(material) >= needFor(material))
+                    {!review && index !== deckIndex && deckDone(material, index)
                       ? <span className="deck-tab__number is-done" aria-label="Done">✓</span>
                       : <span className="deck-tab__number">{index + 1}</span>}
                     <span className="deck-tab__title">{material.title}</span>

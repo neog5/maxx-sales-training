@@ -147,6 +147,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .admin-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: var(--shadow-soft); }
 .admin-tabs .tp-btn { padding: 7px 12px; border: 0 !important; }
 .admin-tabs .tp-btn[aria-current="page"] { background: var(--surface) !important; color: #FFFFFF !important; }
+/* Phones: ☰ opens the side menu (TopNav). Hidden on bigger screens, which have the tabs. */
+.site-nav__menu-button { display: none; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; margin-left: -6px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.site-nav__menu-button:active { background: var(--surface2); }
+.site-nav__menu-button span, .site-nav__menu-button span::before, .site-nav__menu-button span::after { display: block; width: 20px; height: 2px; border-radius: 2px; background: var(--surface-dark); }
+.site-nav__menu-button span { position: relative; }
+.site-nav__menu-button span::before, .site-nav__menu-button span::after { content: ""; position: absolute; left: 0; }
+.site-nav__menu-button span::before { top: -6px; }
+.site-nav__menu-button span::after { top: 6px; }
+.nav-drawer { position: fixed; inset: 0; z-index: 100; }
+.nav-drawer__backdrop { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: rgba(17,35,69,.4); cursor: pointer; animation: tpFade .2s ease both; }
+.nav-drawer__panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(300px, 84vw); display: flex; flex-direction: column; gap: 2px; padding: max(12px, env(safe-area-inset-top, 0px)) 12px 16px; overflow-y: auto; background: var(--card); box-shadow: 12px 0 40px rgba(17,35,69,.2); animation: navDrawerIn .22s ease-out both; }
+.nav-drawer__head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; padding: 0 4px; }
+.nav-drawer__head img { width: 96px; height: auto; }
+.nav-drawer__close { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--dim); font-size: 26px; line-height: 1; cursor: pointer; }
+.nav-drawer__close:active { background: var(--surface2); }
+.nav-drawer__label { margin: 14px 12px 4px; color: var(--faint); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.nav-drawer__link { display: flex; align-items: center; min-height: 46px; padding: 0 12px; border-radius: 10px; color: var(--text); font-size: 16px; font-weight: 600; text-decoration: none; }
+.nav-drawer__link:active { background: var(--surface2); }
+.nav-drawer__link[aria-current="page"] { background: var(--accent-dim); color: var(--accent-strong); box-shadow: inset 3px 0 0 var(--accent); }
+@keyframes navDrawerIn { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-drawer__panel, .nav-drawer__backdrop { animation: none; } }
 .page-heading { margin-bottom: 28px; }
 .page-heading h1 { font-size: 32.5px; font-weight: 700; letter-spacing: -.03em; margin: 5px 0 7px; color: var(--surface); }
 .page-heading p { max-width: 620px; color: var(--dim); font-size: 16px; margin: 0; }
@@ -319,7 +340,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .bank-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; }
 .notice { font-size: 14.5px; color: var(--warn); margin-bottom: 16px; background: var(--warn-dim); border: 1px solid rgba(169,107,30,.2); padding: 10px 12px; border-radius: 9px; }
 /* The top border colour is --card-border, not accent: .tp-card's border colour has always overridden it. */
-.question-editor { padding: 24px; margin-bottom: 20px; border-top: 3px solid var(--card-border); border-radius: 16px; }
+.question-editor { padding: 24px; margin-bottom: 20px; border-top: 3px solid var(--card-border); border-radius: 16px; scroll-margin-top: 84px; }
 .question-editor.is-inline { margin-bottom: 0; }
 .question-list { display: flex; flex-direction: column; gap: 10px; }
 .question-item { padding: 18px; display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; border-radius: 16px; }
@@ -384,7 +405,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .reading-status-card__heading > div { display: flex; flex-direction: column; gap: 4px; }
 .reading-status-card__heading .tp-label { color: var(--faint); }
 .reading-status-card__heading strong { color: var(--surface-dark); font-size: 21px; }
-.reading-status-card__percent { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-dim); color: var(--accent-strong); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
 .reading-progress-row + .reading-progress-row { margin-top: 12px; }
 .reading-progress-row > div:first-child { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--dim); font-size: 15px; }
 .reading-progress-row b { color: var(--text); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
@@ -432,7 +452,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .assessment-result-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--danger); }
 .assessment-result-card.is-passed::before { background: var(--success); }
 .assessment-result-card__copy { min-width: 0; }
-.assessment-result-card__copy h2 { margin: 10px 0 5px; color: var(--surface); font-size: 24px; }
+.assessment-result-card__copy h1 { margin: 0 0 5px; color: var(--surface); font-size: 24px; }
 .assessment-result-card__detail { color: var(--dim); font-size: 15px; }
 .assessment-requirement { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; margin-top: 12px; padding: 9px 11px; border-radius: 8px; font-size: 13px; }
 .assessment-requirement strong { font-size: 14px; }
@@ -509,18 +529,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 @media (max-width: 760px) {
   .tp-page { padding: 20px 16px 48px; }
-  .site-nav__inner { min-height: 68px; padding: 13px 18px; gap: 12px; }
+  .site-nav__inner { min-height: 56px; padding: 8px 14px; gap: 10px; }
+  .site-nav__primary { display: none !important; }
+  .site-nav__menu-button { display: grid; }
+  .site-nav__inner:has(.site-nav__menu-button) .site-brand { margin-right: auto; }
+  .site-nav__account { flex: 0 0 auto; }
   .site-brand__title { padding-left: 12px; font-size: 17px; }
   .site-nav:has(.site-nav__primary) .site-brand__title { display: none; }
   .site-brand { gap: 12px; }
-  .site-brand__logo { width: 92px; }
+  .site-brand__logo { width: 76px; }
   .site-nav__actions { gap: 8px; }
   .site-nav__primary { gap: 0; }
   .site-nav__link { font-size: 14px; }
   .site-nav__account { padding-left: 8px; }
   .site-nav__menu { position: fixed; right: 18px; }
-  .admin-nav { padding: 14px 18px 0; overflow-x: auto; }
-  .admin-tabs { white-space: nowrap; }
+  /* Phones: one bar. The admin tabs row goes; the bar's menu (TopNav) covers it. */
+  .admin-nav { display: none; }
   .page-heading h1 { font-size: 28px; }
   .courses-page { padding-top: 20px; }
   .courses-hero { flex-direction: column; align-items: stretch; gap: 16px; }
@@ -528,25 +552,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .courses-hero__summary { width: 100%; }
   .section-heading { align-items: center; }
   .course-list { grid-template-columns: 1fr; }
-  .metric-grid { grid-template-columns: 1fr; gap: 10px; }
-  .metric-grid--profile, .metric-grid--attempt { grid-template-columns: 1fr 1fr; }
+  .metric-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric-card { padding: 14px 16px; }
+  .metric-value { font-size: 28px; }
+  .metric-grid--profile, .metric-grid--attempt, .metric-grid--admin { grid-template-columns: 1fr 1fr; }
   .admin-insight-grid { grid-template-columns: 1fr; gap: 24px; }
-  .attempt-table__head, .attempt-table__row { grid-template-columns: 1.2fr .55fr .7fr .55fr; padding: 12px 14px; }
-  .attempt-table__head > :nth-child(2), .attempt-table__head > :nth-child(5), .attempt-table__head > :nth-child(6), .attempt-table__row > :nth-child(2), .attempt-table__row > :nth-child(5), .attempt-table__row > :nth-child(6) { display: none; }
   .people-heading { align-items: flex-start; flex-direction: column; }
   .people-summary { justify-content: flex-start; }
   .directory-toolbar, .people-page .directory-toolbar { grid-template-columns: 1fr 1fr; }
   .directory-search { grid-column: 1 / -1; }
-  .people-table__head, .people-table__row { grid-template-columns: minmax(150px, 1.5fr) 1fr .55fr; gap: 8px; padding: 12px 14px; }
-  .people-table__head > :nth-child(2), .people-table__head > :nth-child(4), .people-table__head > :nth-child(5), .people-table__head > :nth-child(6),
-  .people-table__row > :nth-child(2), .people-table__row > :nth-child(4), .people-table__row > :nth-child(5), .people-table__row > :nth-child(6) { display: none; }
-  .people-view-link { width: 100%; }
   .profile-summary { align-items: stretch; flex-direction: column; padding: 19px; }
   .role-editor { align-items: stretch; flex-direction: column; }
   .role-editor .tp-input { width: 100%; }
   .role-editor__status { text-align: left; }
-  .profile-attempt-table__head, .profile-attempt-table__row { grid-template-columns: minmax(130px, 1.4fr) .55fr .7fr .55fr; padding: 12px 14px; }
-  .profile-attempt-table__head > :nth-child(4), .profile-attempt-table__head > :nth-child(5), .profile-attempt-table__row > :nth-child(4), .profile-attempt-table__row > :nth-child(5) { display: none; }
   .login-page { padding: 0; place-items: stretch; }
   .login-card { width: 100%; min-height: 100vh; grid-template-columns: 1fr; grid-template-rows: auto 1fr; border-radius: 0; box-shadow: none; }
   .login-brand { min-height: 0; padding: 28px 24px; flex-direction: row; align-items: center; gap: 16px; }
@@ -558,7 +576,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .tp-form-grid, .tp-form-grid--equal { grid-template-columns: 1fr; gap: 0; }
   .bank-heading { align-items: flex-start; flex-direction: column; }
   .bank-heading .tp-btn { width: 100%; }
-  .question-item { flex-direction: column; align-items: stretch; }
+  .question-item { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px; }
   .question-media--assessment { width: 100%; margin-left: 0; }
   .suggestion-launch, .suggestion-panel__header, .suggestion-panel__footer { align-items: stretch; flex-direction: column; }
   .suggestion-launch label { justify-content: space-between; }
@@ -579,7 +597,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .assessment-result-card { align-items: flex-start; flex-direction: column; gap: 20px; padding: 22px; }
   .assessment-result-card > :first-child { align-self: center; }
   .assessment-result-card__copy { width: 100%; text-align: center; }
-  .assessment-result-card__copy h2 { font-size: 22px; }
+  .assessment-result-card__copy h1 { font-size: 22px; }
   .assessment-review-card { padding: 17px; }
   .question-performance, .question-performance.is-compact { grid-template-columns: 1fr; }
   .question-performance__item, .question-performance.is-compact .question-performance__item { border-right: 0; border-bottom: 1px solid var(--divider); }
@@ -623,7 +641,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .course-status--live { color: var(--success); }
 .course-status--hidden { color: var(--warn); }
 .course-status--archived { color: var(--dim); }
-.course-admin__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+.course-admin__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
 .course-admin__fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .course-admin__hint { color: var(--faint); font-size: 14px; margin: 0 0 14px; }
 .course-admin__subhead { margin: 14px 0 8px; color: var(--dim); font-size: 14px; font-weight: 700; }
@@ -637,12 +655,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .audit-list__row:last-child { border-bottom: 0; }
 .audit-list__row small { flex-shrink: 0; color: var(--faint); font-size: 13px; }
 @media (max-width: 900px) {
-  .course-admin__grid { grid-template-columns: 1fr; }
+  .course-admin__grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .course-admin-table__head, .course-admin-table__row { grid-template-columns: minmax(140px, 1.6fr) 1fr .5fr; }
-  .course-admin-table__head > :nth-child(3), .course-admin-table__head > :nth-child(4), .course-admin-table__head > :nth-child(5),
-  .course-admin-table__row > :nth-child(3), .course-admin-table__row > :nth-child(4), .course-admin-table__row > :nth-child(5) { display: none; }
   .page-heading.section-heading-row { flex-direction: column; align-items: stretch; }
   .audit-list__row { flex-direction: column; gap: 4px; }
 }
@@ -664,6 +679,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .group-detail .course-admin__subhead { margin-top: 22px; }
 .chip a { color: inherit; text-decoration: none; }
 .chip a:hover { color: var(--accent); }
+@media (max-width: 760px) {
+  .groups-layout:not(.is-open) .group-detail, .groups-layout.is-open .groups-list { display: none; }
+  /* The list is its own screen here, so no group shows as picked. */
+  .groups-list__item.is-selected { background: transparent; box-shadow: none; }
+  .groups-list__item { position: relative; padding-right: 32px; }
+  .groups-list__item::after { content: "›"; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--faint); font-size: 22px; }
+  .group-detail__back { margin: -4px 0 12px; padding: 0; border: 0; background: none; color: var(--accent-strong); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+}
 @media (max-width: 900px) {
   .groups-layout { grid-template-columns: minmax(0, 1fr); }
   .group-detail__header { flex-direction: column; }
@@ -696,7 +719,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .compliance-progress .tp-mono { min-width: 34px; font-weight: 600; }
 .compliance-progress__track { flex: 1; max-width: 90px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface3); }
 .compliance-progress__track > span { display: block; height: 100%; border-radius: inherit; background: var(--success); }
-.compliance-outstanding { color: var(--faint); font-size: 13px; }
 .training-status--compliant > span { background: var(--success); }
 .training-status--non_compliant > span { background: var(--danger); }
 .training-status--none > span { background: var(--faint); }
@@ -706,8 +728,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 760px) {
   .compliance-toolbar { grid-template-columns: 1fr; }
-  .compliance-table__head, .compliance-table__row { grid-template-columns: minmax(140px, 1.3fr) .7fr 1fr; }
-  .compliance-table__head > :nth-child(2), .compliance-table__row > :nth-child(2), .compliance-progress__track { display: none; }
+  .status-filter__none:not(.is-selected) { display: none; }
 }
 
 /* Required training (profile) */
@@ -836,3 +857,176 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .course-row__action:active { background: var(--row-hover); }
   .course-row__action svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 }
+
+/* Course audience badge (admin course list): one short label, the meaning on hover. */
+.course-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.course-badge--live { background: var(--success-dim); color: var(--success); }
+.course-badge--everyone { background: var(--accent-dim); color: var(--accent-strong); }
+.course-badge--hidden { background: var(--warn-dim); color: var(--warn); }
+
+/* Shown on phones only (see the 760px block below). */
+.phone-only { display: none; }
+@media (max-width: 760px) { .hide-phone { display: none; } }
+
+/* -- Tables on phones -------------------------------------------------------------------
+   Every admin table (dashboard, People, courses, attempt logs) is a grid of columns on bigger
+   screens. On phones the column headers go and each row becomes a compact card:
+     line 1: .cell-main (the name, and its small detail line) with .cell-side on the right
+     line 2: the .cell-meta cells, each prefixed with its data-label ("Questions 10")
+   .cell-hide cells are left out. The row is tappable: it opens what the .cell-action link
+   (View / Manage / Review) opens, or the main link when there's no action. Rows no longer
+   scroll inside their own box; the page scrolls. */
+@media (max-width: 760px) {
+  .phone-only { display: block; }
+  .data-table__head { display: none; }
+  .data-table .data-table__body { max-height: none; overflow: visible; }
+  .data-table__row { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 6px; min-height: 0; padding: 12px 14px; }
+  .data-table__row::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+  .data-table__row > .cell-main { order: 0; flex: 1 1 0; min-width: 0; }
+  .data-table__row > .cell-side { order: 0; flex: 0 0 auto; margin-left: auto; }
+  .data-table__row > .cell-meta { order: 2; flex: 0 1 auto; min-width: 0; color: var(--dim); font-size: 13.5px; white-space: nowrap; }
+  .data-table__row > .cell-meta[data-label]::before { content: attr(data-label) " "; color: var(--faint); font-family: "Inter", sans-serif; }
+  .data-table__row > .cell-meta .tp-badge { padding: 1px 7px; font-size: 12px; }
+  .data-table__row > .cell-hide, .data-table__row .compliance-progress__track { display: none; }
+  .data-table__row .compliance-progress { display: inline; }
+  .data-table__row .people-performance span, .data-table__row .people-performance small { display: inline; margin: 0; }
+  .data-table__row .people-performance small::before { content: " · "; }
+  .data-table__row .people-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The action link covers the whole row; other links stay tappable above it. */
+  .data-table__row > .cell-action { order: 3; flex: 0 0 0; }
+.data-table__row > .cell-action a { position: absolute; inset: 0; z-index: 0; width: auto; padding: 0; border: 0; border-radius: 0; background: transparent; color: transparent; font-size: 0; }
+  .data-table__row > .cell-action a:is(:hover, :focus, :active) { border: 0; background: transparent; box-shadow: none; }
+  .data-table__row > .cell-action a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .data-table__row:hover { background: var(--row-hover); }
+  .data-table__row:has(> .cell-action) a:not(.cell-action a) { position: relative; z-index: 1; }
+  .data-table__row:not(:has(> .cell-action)) .cell-main a::after { content: ""; position: absolute; inset: 0; }
+  .data-table__row:active { background: var(--row-hover); }
+}
+
+/* -- Phone page headers -----------------------------------------------------------------
+   Pages on phones open with one slim bar (TopNav) and then a compact title block: a small
+   back link, a 24px title, and its actions on the same row, so the content starts near the
+   top of the screen instead of halfway down. */
+@media (max-width: 760px) {
+  .tp-page { padding-top: 10px; }
+  .back-link { margin: 0 0 2px -6px; font-size: 14px; }
+  .page-heading { margin-bottom: 14px; }
+  .page-heading h1 { margin: 0 0 2px; font-size: 24px; line-height: 1.2; }
+  .page-heading p { font-size: 14px; }
+  .page-heading.section-heading-row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+  .page-heading.section-heading-row > .tp-btn { min-height: 36px; padding: 7px 12px; font-size: 14px; }
+
+  /* Admin course: title on its own line; code, records and Archive share the next one. */
+  .course-heading { gap: 6px 10px; margin-bottom: 10px; }
+  .course-heading__text, .course-heading__title, .course-heading__side { display: contents; }
+  .course-heading h1 { flex: 1 1 100%; font-size: 22px; }
+  .course-heading__code { padding: 2px 8px; font-size: 12px; }
+  .course-heading__side > p { font-size: 13px; }
+  .course-heading .course-actions { margin-left: auto; }
+  .course-heading .tp-btn { min-height: 32px; padding: 5px 10px; font-size: 13px; }
+  .course-heading__archived { order: 5; flex: 1 1 100%; margin: 0; font-size: 13px; }
+  .course-tabs { margin: 0 0 12px; }
+  .course-tabs a { padding: 8px 12px; font-size: 14px; }
+
+  /* Dashboard: group totals scroll sideways in one short row instead of a 2-column grid. */
+  .group-summary { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 0 16px 4px; overflow-x: auto; scrollbar-width: none; }
+  .group-summary__item { flex: 0 0 auto; min-width: 116px; max-width: 160px; padding: 9px 12px; gap: 1px; }
+  .group-summary__item > span { font-size: 13px; }
+  .group-summary__item strong { font-size: 20px; }
+  .group-summary__item strong small { font-size: 14px; }
+  .group-summary__item > small { display: none; }
+  .directory-result-count { margin: 8px 0; font-size: 13px; }
+  .compliance-toolbar { gap: 8px; padding: 10px; }
+
+  /* People: the invite card shrinks to a label and its button. */
+  .invite-panel__head > div > span { display: none; }
+  .invite-panel .invite-panel__head { flex-direction: row; align-items: center; }
+  .tp-page .invite-panel { padding: 10px 14px; }
+  .people-summary span { padding: 5px 8px; }
+
+  /* Certificate and attempt headings. */
+  .certificate-heading { gap: 12px; }
+  .certificate-heading > :first-child { width: 40px; height: 40px; }
+}
+
+/* People filters on phones: search and a Filters button on one row; the menus open below. */
+.directory-filters-toggle { display: none; }
+@media (max-width: 760px) {
+  .people-page .directory-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+  .people-page .directory-toolbar .directory-search { grid-column: auto; }
+  .people-page .directory-filters-toggle { display: inline-flex; min-height: 44px; }
+  .people-page .directory-toolbar .directory-filter { grid-column: 1 / -1; }
+  .people-page .directory-toolbar:not(.is-open) .directory-filter { display: none; }
+}
+
+/* Question bank header: Add and (phones only) Suggest with AI side by side. */
+.bank-heading__actions { display: flex; gap: 8px; }
+.bank-heading__ai { display: none; }
+@media (max-width: 760px) {
+  .bank-heading { gap: 8px; margin-bottom: 12px; }
+  .bank-heading__actions { width: 100%; }
+  .bank-heading__actions .tp-btn { flex: 1 1 0; width: auto; }
+  .bank-heading__ai { display: inline-flex; justify-content: center; }
+  .bank-heading__ai[aria-expanded="true"] { background: var(--accent-dim); color: var(--accent-strong); }
+  .suggestion-launch.is-folded { display: none; }
+}
+
+/* Profile card on phones: avatar, name and email, then the admin controls in one row
+   (Save role only appears once the role is changed). */
+@media (max-width: 760px) {
+  .profile-summary { gap: 12px; margin: 0 0 14px; padding: 14px; }
+  .profile-summary__avatar { width: 40px; height: 40px; font-size: 18px; }
+  .profile-summary__name { font-size: 21px; }
+  .profile-summary__actions { flex-wrap: nowrap; align-items: center; gap: 8px; }
+  .role-editor { flex-direction: row; align-items: center; }
+  .role-editor .tp-input { width: auto; }
+  .role-editor .tp-btn.is-unchanged { display: none; }
+  .role-editor__status:empty { display: none; }
+}
+
+/* Learner home on phones: shorter greeting, search and section titles. */
+@media (max-width: 760px) {
+  .courses-page { padding-top: 12px; }
+  .courses-hero { gap: 8px; margin-bottom: 12px; }
+  .courses-hero h1 { margin: 0; font-size: 24px; }
+  .course-search { margin-bottom: 20px; }
+  .course-search .tp-input { min-height: 46px; padding-left: 44px; font-size: 16px; }
+  .course-search__icon { left: 14px; width: 19px; height: 19px; }
+  .section-heading { margin-bottom: 10px; }
+  .section-heading h2 { font-size: 19px; }
+  .courses-page .section-heading--spaced, .course-section + .course-section { margin-top: 24px; }
+}
+
+/* A short value on one line: "Passing score [ 80 ] %". */
+.inline-field { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--dim); font-size: 15px; }
+.inline-field .form-label { margin: 0; }
+.inline-field .tp-input { width: 84px; text-align: right; }
+
+/* Segmented control (components/Segmented.jsx): one choice out of a few, as joined buttons. */
+.segmented { display: flex; padding: 3px; gap: 3px; border-radius: 10px; background: var(--surface2); }
+.segmented__option { position: relative; flex: 1 1 auto; min-width: 0; }
+.segmented__option input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.segmented__option span { display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 6px 8px; border-radius: 8px; color: var(--dim); font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; transition: background .15s, color .15s; }
+.segmented__option:hover span { color: var(--text); }
+.segmented__option.is-selected span { background: var(--card); color: var(--surface-dark); box-shadow: 0 1px 3px rgba(17,35,69,.16); }
+.segmented__option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.segmented__option input:disabled { cursor: default; }
+.segmented__option:has(input:disabled) span { opacity: .6; }
+
+/* In-app confirm dialog (components/ConfirmDialog.jsx): centred box, a bottom sheet on phones. */
+.confirm-dialog { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; }
+.confirm-dialog__backdrop { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: rgba(17,35,69,.45); cursor: default; animation: tpFade .15s ease both; }
+.confirm-dialog__box { position: relative; width: min(420px, 100%); padding: 20px; border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgba(17,35,69,.3); animation: confirmIn .18s ease-out both; }
+.confirm-dialog__box p { margin: 0 0 18px; color: var(--text); font-size: 16px; line-height: 1.5; }
+.confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.tp-btn-danger-solid { border-color: var(--danger); background: var(--danger); color: #fff; }
+.tp-btn-danger-solid:hover:not(:disabled) { border-color: var(--danger); background: #a83b33; color: #fff; }
+@keyframes confirmIn { from { transform: translateY(8px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 760px) {
+  .confirm-dialog { align-items: end; padding: 0; }
+  .confirm-dialog__box { width: 100%; padding: 20px 16px max(16px, env(safe-area-inset-bottom, 0px)); border-radius: 18px 18px 0 0; animation-name: confirmUp; }
+  .confirm-dialog__actions { flex-direction: column-reverse; }
+  .confirm-dialog__actions .tp-btn { width: 100%; min-height: 46px; }
+}
+@keyframes confirmUp { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .confirm-dialog__box, .confirm-dialog__backdrop { animation: none; } }

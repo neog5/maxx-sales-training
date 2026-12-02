@@ -71,12 +71,13 @@ export default async function InsightsPage() {
     <AdminPage profile={profile}>
       <main className="tp-page">
         <div className="page-heading">
-          <h1 className="tp-display">Assessment insights</h1>
+          <h1 className="tp-display">Insights</h1>
+          <p>Required courses only.</p>
         </div>
 
         <div className="metric-grid metric-grid--admin">
           <MetricCard label="People" value={activePeople.length} />
-          <MetricCard label="Completed attempts (required courses)" value={total} />
+          <MetricCard label="Completed attempts" value={total} />
           <MetricCard label="Pass rate" value={`${passRate}%`} accent />
           <MetricCard label="Average score" value={`${avgScore}%`} />
         </div>
@@ -85,7 +86,7 @@ export default async function InsightsPage() {
           <section>
             <div className="section-heading-row">
               <div>
-                <div className="tp-label">Performance by person · required courses</div>
+                <div className="tp-label">Performance by person</div>
                 <span>Lowest pass rate first</span>
               </div>
               <Link href={routes.people} className="section-heading-link">View all people</Link>
@@ -110,7 +111,7 @@ export default async function InsightsPage() {
           <section>
             <div className="section-heading-row">
               <div>
-                <div className="tp-label">Performance by question type · required courses</div>
+                <div className="tp-label">Performance by question type</div>
               </div>
             </div>
             <div className="tp-card question-performance-card">
@@ -125,20 +126,20 @@ export default async function InsightsPage() {
               <div className="tp-label">Attempt log</div>
             </div>
           </div>
-          <div className="tp-card attempt-table">
-            <div className="attempt-table__head">
+          <div className="tp-card attempt-table data-table">
+            <div className="attempt-table__head data-table__head">
               <div>Person</div><div>Course</div><div>Score</div><div>Result</div><div>Questions</div><div>Date</div><div></div>
             </div>
-            <div className="tp-scroll attempt-table__body">
+            <div className="tp-scroll attempt-table__body data-table__body">
               {allAttempts.map((attempt) => (
-                <div key={attempt.id} className="attempt-table__row">
-                  <div><Link className="profile-link" href={routes.profile(attempt.user_id)}>{personById.has(attempt.user_id) ? displayName(personById.get(attempt.user_id)) : "Team member"}</Link></div>
-                  <div className="attempt-table__course">{attempt.courses?.title}</div>
-                  <div className="tp-mono">{attempt.score}%</div>
-                  <div><StatusBadge tone={attempt.passed ? "success" : "danger"}>{attempt.passed ? "Passed" : "Not passed"}</StatusBadge>{!requiredIds.has(attempt.id) && <small className="attempt-optional"> Optional</small>}</div>
-                  <div className="tp-mono">{questionsByAttempt.get(attempt.id) || 0}</div>
-                  <div className="attempt-table__date"><LocalDate value={attempt.submitted_at} /></div>
-                  <div><Link href={routes.attempt(attempt.user_id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>
+                <div key={attempt.id} className="attempt-table__row data-table__row">
+                  <div className="cell-main"><Link className="profile-link" href={routes.profile(attempt.user_id)}>{personById.has(attempt.user_id) ? displayName(personById.get(attempt.user_id)) : "Team member"}</Link></div>
+                  <div className="attempt-table__course cell-meta">{attempt.courses?.title}</div>
+                  <div className="tp-mono cell-meta" data-label="Score">{attempt.score}%</div>
+                  <div className="cell-side"><StatusBadge tone={attempt.passed ? "success" : "danger"}>{attempt.passed ? "Passed" : "Not passed"}</StatusBadge>{!requiredIds.has(attempt.id) && <small className="attempt-optional"> Optional</small>}</div>
+                  <div className="tp-mono cell-hide">{questionsByAttempt.get(attempt.id) || 0}</div>
+                  <div className="attempt-table__date cell-meta"><LocalDate value={attempt.submitted_at} /></div>
+                  <div className="cell-action"><Link href={routes.attempt(attempt.user_id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>
                 </div>
               ))}
               {allAttempts.length === 0 && <div className="admin-insight-empty">No completed attempts yet.</div>}

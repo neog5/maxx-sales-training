@@ -1,20 +1,16 @@
 "use client";
 
 import { COURSE_ACCESS, COURSE_ACCESS_ORDER } from "@/lib/course-access";
+import Segmented from "./Segmented";
 
-// The three "who can see this course" choices as labelled radio cards.
+// The three "who can see this course" choices as a segmented control, with one line saying
+// what the selected choice means. The short labels match the badges on the course list.
 export default function CourseAccessChoice({ value, onChange, disabled = false, name = "course-access" }) {
   return (
-    <div className="access-choice" role="radiogroup" aria-label="Who can see this course">
-      {COURSE_ACCESS_ORDER.map((key) => (
-        <label key={key} className={`access-choice__option is-${key}${value === key ? " is-selected" : ""}`}>
-          <input type="radio" name={name} value={key} checked={value === key} disabled={disabled} onChange={() => onChange(key)} />
-          <span>
-            <strong>{COURSE_ACCESS[key].label}</strong>
-            <small>{COURSE_ACCESS[key].hint}</small>
-          </span>
-        </label>
-      ))}
+    <div className="access-choice">
+      <Segmented label="Who can see this course" name={name} value={value} onChange={onChange} disabled={disabled}
+        options={COURSE_ACCESS_ORDER.map((key) => ({ value: key, label: COURSE_ACCESS[key].short }))} />
+      <p className="access-choice__hint">{COURSE_ACCESS[value]?.hint}</p>
     </div>
   );
 }

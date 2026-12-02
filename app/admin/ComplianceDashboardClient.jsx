@@ -85,31 +85,30 @@ export default function ComplianceDashboardClient({ rows, groupSummaries, course
         <SearchField value={query} onChange={setQuery} />
         <div className="status-filter" role="group" aria-label="Filter by compliance">
           {[["all", `All ${inGroup.length}`], ...COMPLIANCE_STATUSES.map((value) => [value, `${COMPLIANCE_LABELS[value]} ${counts[value]}`])].map(([value, label]) => (
-            <button type="button" key={value} className={status === value ? "is-selected" : ""} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>
+            // "Nothing assigned" is left out on phones (globals.css) so the chips fit on one line.
+            <button type="button" key={value} className={`${status === value ? "is-selected" : ""}${value === "none" ? " status-filter__none" : ""}`.trim() || undefined} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>
           ))}
         </div>
       </section>
 
       <div className="directory-result-count" role="status">Showing {filtered.length} of {inGroup.length} people{group !== "all" ? ` in ${trainingGroupNames.get(group) || "this group"}` : ""}</div>
 
-      <section className="tp-card compliance-table">
-        <div className="compliance-table__head">
+      <section className="tp-card compliance-table data-table">
+        <div className="compliance-table__head data-table__head">
           <div>Person</div><div>Training groups</div><div>Completed</div><div>Status</div>
         </div>
-        <div className="tp-scroll compliance-table__body">
+        <div className="tp-scroll compliance-table__body data-table__body">
           {filtered.map((row) => (
-            <article className="compliance-table__row" key={row.id}>
-              <PersonIdentity person={row}>{ROLE_LABELS[row.role] || row.role}</PersonIdentity>
-              <div className="compliance-groups">{trainingGroupsOf(row).join(", ") || <span className="chip-list__empty">None</span>}</div>
-              <div className="compliance-progress" title={row.outstandingCourseIds.length ? `Outstanding: ${row.outstandingCourseIds.map((id) => courseLabels[id]).join("; ")}` : undefined}>
+            <article className="compliance-table__row data-table__row" key={row.id}>
+              <PersonIdentity person={row} className="cell-main">{ROLE_LABELS[row.role] || row.role}</PersonIdentity>
+              <div className="compliance-groups cell-meta">{trainingGroupsOf(row).join(", ") || <span className="chip-list__empty">No group</span>}</div>
+              {/* Which courses are outstanding is on hover only; listing them made rows too tall. */}
+              <div className="compliance-progress cell-meta" data-label="Completed" title={row.outstandingCourseIds.length ? `Outstanding: ${row.outstandingCourseIds.map((id) => courseLabels[id]).join("; ")}` : undefined}>
                 <span className="tp-mono">{row.completedCount}/{row.assignedCount}</span>
                 <span className="compliance-progress__track"><span style={{ width: `${completedPercent(row)}%` }} /></span>
               </div>
-              <div>
+              <div className="cell-side">
                 <span className={`training-status training-status--${row.status}`}><span aria-hidden="true"></span>{COMPLIANCE_LABELS[row.status]}</span>
-                {row.outstandingCourseIds.length > 0 && (
-                  <small className="compliance-outstanding">{row.outstandingCourseIds.length} outstanding: {row.outstandingCourseIds.map((id) => courseLabels[id]?.split(" · ")[0]).join(", ")}</small>
-                )}
               </div>
             </article>
           ))}

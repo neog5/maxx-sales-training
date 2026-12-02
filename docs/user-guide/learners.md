@@ -29,17 +29,17 @@ The colour at the top of each tile matches its badge: grey for not started, oran
 
 ## Step 1: Course material
 
-1. Go through the course material: PDF decks, videos, or both. In a PDF, use the arrows to move between pages and **−** / **+** to zoom. **Open PDF ↗** opens it in a new tab.
-2. Some courses have several documents ("decks") or videos. They appear as numbered tabs, and a green tick marks the ones you've done. Use **Next** and **← Previous** below the reader to go through them in order, or click a tab to jump. You need to open every deck and every video. In a video you can skip ahead and change the speed up to 2×; it counts as soon as you open it.
+1. Go through the course material: PDFs, videos, or both. Scroll through a PDF, and pinch (or use **−** / **+**) to zoom. On a computer, **Full screen** and **Open PDF ↗** are in the bar above the pages.
+2. Some courses have several PDFs or videos. They appear as numbered tabs (a list on phones), and a green tick marks the ones you've done. Use **Next** and **←** to go through them in order, or pick one to jump. You need to open every PDF and every video. In a video you can skip ahead and change the speed up to 2×; it counts as soon as you open it.
 3. As you scroll, **reading questions** appear at certain pages. Answer each one correctly to keep going. If you get one wrong, read the explanation and try again.
-4. Courses with PDFs have a **minimum reading time** (videos don't). The panel on the right shows your time, reading questions and decks. The timer pauses while a reading question is open.
+4. Courses with PDFs have a **minimum reading time** (videos don't). The Progress panel shows your time, reading questions, PDFs and videos (on a phone, tap what's left in the top bar to see it). The timer keeps running while a reading question is open.
 5. When everything is done, click **Start assessment →**. For a course with no assessment, click **Finish and get certificate →**.
 
-If you leave and come back, the reading questions you've already answered and the videos you've finished stay done, but the decks you opened and the on-screen timer start again.
+If you leave and come back, the reading questions you've already answered and the videos you've finished stay done, but the PDFs you opened and the on-screen timer start again.
 
 ## Step 2: Assessment
 
-1. Answer every question, then click **Submit assessment**. If you leave before submitting, you'll get the same questions when you come back.
+1. Answer every question, then click **Submit assessment**. On a phone the questions come one at a time: use **Next →**, or tap a dot to jump to a question. If you leave before submitting, you'll get the same questions when you come back, and the answers you'd picked are kept on that device.
 2. To pass you need **at least the passing score** (usually 80%) **and** every question marked **Mandatory** right.
 3. You'll see your score and a review of every question, with the correct answer and an explanation.
 

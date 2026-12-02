@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
-import { REQUIRED_HINT, RequiredSelect, requiredMessage } from "@/components/AssignmentControls";
+import { RequiredSelect, requiredMessage } from "@/components/AssignmentControls";
 import CourseAccessChoice from "@/components/CourseAccessChoice";
+import Segmented from "@/components/Segmented";
 import MemberList from "@/components/MemberList";
 import MultiPicker from "@/components/MultiPicker";
-import { confirmAccessChange, courseAccess, courseAccessFields } from "@/lib/course-access";
+import { confirmAction } from "@/components/ConfirmDialog";
+import { EVERYONE_WARNING, courseAccess, courseAccessFields, needsEveryoneConfirm } from "@/lib/course-access";
 import { byName } from "@/lib/people";
 import { groupItems, personItems } from "@/lib/picker-items";
 
@@ -27,8 +29,9 @@ export default function CourseAccessPanel({ course, assignments, groups, people,
   const assignedPeopleList = assignedPeople.map((assignment) => peopleById.get(assignment.user_id)).filter(Boolean).sort(byName);
   const locked = archived || Boolean(busy);
 
-  function setAccess(next) {
-    if (next === access || !confirmAccessChange(access, next)) return;
+  async function setAccess(next) {
+    if (next === access) return;
+    if (needsEveryoneConfirm(access, next) && !(await confirmAction(EVERYONE_WARNING, { confirmLabel: "Show to everyone" }))) return;
     change("access", () => supabase.from("courses").update(courseAccessFields(next)).eq("id", course.id), { success: "Saved who can see this course." });
   }
 
@@ -54,8 +57,6 @@ export default function CourseAccessPanel({ course, assignments, groups, people,
 
   const givenTo = (
     <>
-      <p className="course-admin__hint">{REQUIRED_HINT}</p>
-
       <div className="course-admin__subhead">Training groups</div>
       {assignedGroups.length > 0 ? (
         <div className="member-list__rows access-rows">
@@ -66,7 +67,7 @@ export default function CourseAccessPanel({ course, assignments, groups, people,
                 <span>{name}</span>
                 <span className="access-row__actions">
                   <RequiredSelect assignment={assignment} label={name} onChange={setRequired} disabled={locked} />
-                  {!archived && <button type="button" className="tp-btn tp-btn-ghost member-list__remove" aria-label={`Remove ${name}`} disabled={locked} onClick={() => remove(assignment)}>Remove</button>}
+                  {!archived && <button type="button" className="tp-btn tp-btn-ghost member-list__remove" aria-label={`Remove ${name}`} title="Remove" disabled={locked} onClick={() => remove(assignment)}>×</button>}
                 </span>
               </div>
             );
@@ -100,14 +101,10 @@ export default function CourseAccessPanel({ course, assignments, groups, people,
 
       {access === "everyone" ? (
         <>
-          <div className="course-admin__subhead access-heading">For everyone, this course is</div>
-          <div className="access-everyone" role="radiogroup" aria-label="Required or optional for everyone">
-            {[[true, "Required", "Everyone must complete it."], [false, "Optional", "Everyone can take it."]].map(([value, label, hint]) => (
-              <label key={label} className={`access-everyone__option${Boolean(course.everyone_required) === value ? " is-selected" : ""}`}>
-                <input type="radio" name="everyone-required" checked={Boolean(course.everyone_required) === value} disabled={locked} onChange={() => setEveryoneRequired(value)} />
-                <span><strong>{label}</strong><small>{hint}</small></span>
-              </label>
-            ))}
+          <div className="access-everyone">
+            <Segmented label="Required or optional for everyone" name="everyone-required" value={Boolean(course.everyone_required)}
+              onChange={setEveryoneRequired} disabled={locked}
+              options={[{ value: true, label: "Required for all" }, { value: false, label: "Optional for all" }]} />
           </div>
           {assignments.length > 0 && (
             <details className="access-earlier">
@@ -119,9 +116,6 @@ export default function CourseAccessPanel({ course, assignments, groups, people,
         </>
       ) : (
         <>
-          <div className="course-admin__subhead access-heading">Given to</div>
-          {access === "hidden" && <p className="access-note is-hidden">Draft: nobody below can see it yet.</p>}
-          {access === "assigned" && assignments.length === 0 && <p className="access-note is-hidden">Not given to anyone yet.</p>}
           {givenTo}
         </>
       )}

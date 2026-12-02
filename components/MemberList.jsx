@@ -39,7 +39,7 @@ export default function MemberList({ people, onRemove, actions, busy = false, em
             {(actions || onRemove) && (
               <span className="access-row__actions">
                 {actions?.(person)}
-                {onRemove && <button type="button" className="tp-btn tp-btn-ghost member-list__remove" aria-label={`Remove ${displayName(person)}`} disabled={busy} onClick={() => onRemove(person)}>Remove</button>}
+                {onRemove && <button type="button" className="tp-btn tp-btn-ghost member-list__remove" aria-label={`Remove ${displayName(person)}`} title="Remove" disabled={busy} onClick={() => onRemove(person)}>×</button>}
               </span>
             )}
           </div>

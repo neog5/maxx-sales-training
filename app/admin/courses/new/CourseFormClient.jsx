@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import CourseAccessChoice from "@/components/CourseAccessChoice";
 import Notice from "@/components/Notice";
-import { confirmAccessChange, courseAccessFields } from "@/lib/course-access";
+import { confirmAction } from "@/components/ConfirmDialog";
+import { EVERYONE_WARNING, courseAccessFields, needsEveryoneConfirm } from "@/lib/course-access";
 import { COURSE_PDF_BUCKET, MAX_PDF_BYTES, deckFileError, megabytes, titleFromFileName, uploadCourseDeck } from "@/lib/course-materials";
 import { friendlyDbError } from "@/lib/db";
 import {
@@ -89,8 +90,8 @@ export default function CourseFormClient() {
       return;
     }
     // A course can be created empty (material added later), but that's usually a mistake.
-    if (!pdfs.length && !window.confirm("Create it without any course material? You can add it later.")) return;
-    if (!confirmAccessChange("assigned", course.access)) return;
+    if (!pdfs.length && !(await confirmAction("Create it without any course material? You can add it later.", { confirmLabel: "Create course" }))) return;
+    if (needsEveryoneConfirm("assigned", course.access) && !(await confirmAction(EVERYONE_WARNING, { confirmLabel: "Show to everyone" }))) return;
     if (suggest) {
       const countError = generationCountError({ reading: Number(counts.reading), main: Number(counts.main) }, { forNewCourse: true });
       if (countError) {
@@ -147,10 +148,10 @@ export default function CourseFormClient() {
         </div>
         <label className="tp-form-field"><div className="tp-label form-label">Description</div><textarea className="tp-input" rows={3} value={course.description} placeholder="What learners will learn in this course." onChange={(event) => update("description", event.target.value)} /></label>
         <label className="tp-form-field">
-          <div className="tp-label form-label">PDF decks</div>
+          <div className="tp-label form-label">PDFs</div>
           <input className="tp-input" type="file" accept="application/pdf,.pdf" multiple onChange={(event) => setPdfs(Array.from(event.target.files || []))} />
           <div className="form-hint">
-            Optional. Up to {megabytes(MAX_PDF_BYTES)} MB each; pick several for a multi-deck course. Suggestions use the first PDF, which must be under {FREE_PDF_PARSER_LIMIT_TEXT}. Add videos on the course page after creating it.
+            Optional. Up to {megabytes(MAX_PDF_BYTES)} MB each; pick several for a course with more than one PDF. Suggestions use the first PDF, which must be under {FREE_PDF_PARSER_LIMIT_TEXT}. Add videos on the course page after creating it.
           </div>
           {pdfs.length > 1 && <ol className="form-file-list">{pdfs.map((file) => <li key={file.name}>{file.name}</li>)}</ol>}
           {pdfTooLargeForSuggestions && (
@@ -168,7 +169,7 @@ export default function CourseFormClient() {
         <label className="check-row"><input type="checkbox" checked={course.view_only} onChange={(event) => update("view_only", event.target.checked)} /> No assessment: certificate when the material is done</label>
         <div className="tp-form-grid tp-form-grid--equal">
           <label className="tp-form-field"><div className="tp-label form-label">Passing score (%)</div><input className="tp-input" type="number" min="0" max="100" value={course.pass_threshold} disabled={course.view_only} onChange={(event) => update("pass_threshold", event.target.value)} required /></label>
-          <label className="tp-form-field"><div className="tp-label form-label">Minimum reading time per PDF deck (minutes)</div><input className="tp-input" type="number" min="0" step="0.5" value={course.read_minutes} onChange={(event) => update("read_minutes", event.target.value)} required /></label>
+          <label className="tp-form-field"><div className="tp-label form-label">Minimum reading time per PDF (minutes)</div><input className="tp-input" type="number" min="0" step="0.5" value={course.read_minutes} onChange={(event) => update("read_minutes", event.target.value)} required /></label>
         </div>
         <fieldset className="access-fieldset">
           <legend className="tp-label form-label">Who can see this course</legend>

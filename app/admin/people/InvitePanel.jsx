@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import LocalDate from "@/components/LocalDate";
+import { confirmAction } from "@/components/ConfirmDialog";
 import { parseInviteEmails } from "@/lib/invites";
 import { createClient } from "@/lib/supabase/client";
 import useAdminMutation from "../useAdminMutation";
@@ -40,8 +41,8 @@ export default function InvitePanel({ invites, groups, existingEmails }) {
     if (saved) setText("");
   }
 
-  function withdraw(entry) {
-    if (!window.confirm(`Withdraw the invite for ${entry.email}? They won’t be able to sign up.`)) return;
+  async function withdraw(entry) {
+    if (!(await confirmAction(`Withdraw the invite for ${entry.email}? They won’t be able to sign up.`, { confirmLabel: "Withdraw", danger: true }))) return;
     run(`withdraw-${entry.id}`, () => supabase.from("invites").delete().eq("id", entry.id), { success: `Withdrew the invite for ${entry.email}.` });
   }
 

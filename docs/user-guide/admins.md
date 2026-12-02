@@ -35,16 +35,16 @@ Some courses must never reach a competing distributor, so **a new course is hidd
 
 | Setting | Who sees it |
 |---|---|
-| **Only the groups and people you give it to** (the default) | Admins, plus the training groups and people listed under **Given to**. Nobody else can find or open it. |
-| **Everyone with an account** | Every learner, including every distributor group. You're asked to confirm before a course is opened up like this. |
-| **Nobody yet (draft)** | Admins only, even if it's been given to groups. Use it while you set a course up. |
+| **Groups & people** (the default) | Admins, plus the training groups and people listed under **Given to**. Nobody else can find or open it. |
+| **Everyone** | Every learner, including every distributor group. You're asked to confirm before a course is opened up like this. |
+| **Draft** | Admins only, even if it's been given to groups. Use it while you set a course up. |
 
 Giving a course to a group or person is either:
 
 - **Required**: they must complete it, and it counts toward compliance;
 - **Optional**: they can see and take it, but it isn't required.
 
-For example, a Titan-only course is set to *Only the groups and people you give it to*, given to *Titan Distributors* as required, and never shows up for *Normal Distributors*.
+For example, a Titan-only course is set to *Groups & people*, given to *Titan Distributors* as required, and never shows up for *Normal Distributors*.
 
 The **Courses** list shows each course's setting in the **Who can see it** column, so a course open to everyone stands out.
 
@@ -59,8 +59,8 @@ The **Courses** list shows each course's setting in the **Who can see it** colum
    - **Training PDFs**: one or more, up to 50 MB each, read in the order you add them;
    - **No assessment**: tick this for courses with no test, where finishing the course material earns the certificate;
    - **Passing score** (default 80%);
-   - **Minimum reading time for PDF decks** in seconds (default 60; ignored if the course only has videos);
-   - **Who can see this course** (see [above](#who-can-see-a-course); leave it on *Only the groups and people you give it to* unless the course is safe for everyone).
+   - **Minimum reading time per PDF** in minutes, used for every PDF you upload (change it for one PDF later under **Course material**);
+   - **Who can see this course** (see [above](#who-can-see-a-course); leave it on *Groups & people* unless the course is safe for everyone).
 3. For a tested course with a PDF, choose how many questions to have AI suggest: 3–10 reading questions and 5–30 test questions. Suggestions need the first PDF to be **5 MB or smaller**; compress it if it isn't.
 4. Click **Create course…**. You land on the course's **Questions** tab, and suggestions start automatically.
 5. On the course's **Overview**, give it to the right training groups or people. Until you do, only admins can see it.
@@ -69,11 +69,11 @@ The **Courses** list shows each course's setting in the **Who can see it** colum
 
 Open a course from **Courses** to manage it:
 
-- **Course details**: change the title, description, passing score, minimum reading time and no assessment.
-- **Who can see this course**: pick one of the three settings; it saves straight away. Under **Given to**, add training groups or individual people (search, or paste a list of emails). **Add new ones as** chooses whether they're added as Required or Optional, and each one has its own Required / Optional menu you can change later.
-- **Course material**: add PDFs or videos, rename them, change their order with ↑ ↓, or remove one. Removing a deck deletes its reading questions; past results are kept.
+- **Course details**: change the title, description, passing score and no assessment. Click **Save details**.
+- **Who can see this course**: pick Groups & people, Everyone or Draft; it saves straight away. For Everyone, pick Required for all or Optional for all. Under **Given to**, add training groups or individual people (search, or paste a list of emails). **Add new ones as** chooses whether they're added as Required or Optional, and each one has its own Required / Optional menu you can change later.
+- **Course material**: add PDFs or videos, rename them, drag ⠿ to change their order (or focus ⠿ and use the arrow keys), or remove one with ×. Each PDF has its own minimum reading time in minutes. Title and minute changes wait for **Save changes** (or Enter); reordering, adding and removing happen straight away. Removing a PDF deletes its reading questions; past results are kept.
   - **Videos** must be MP4, up to 2 GB; 720p keeps them small and smooth on phones (HandBrake's "Web" presets work well). The upload shows its progress and survives short connection drops; keep the page open until it finishes.
-  - Learners can skip ahead and play at up to 2×. A video counts as done as soon as they open it. Videos have no reading questions and no minimum time; the course's minimum reading time only applies when it also has a PDF.
+  - Learners can skip ahead and play at up to 2×. A video counts as done as soon as they open it. Videos have no reading questions and no minimum time; each PDF shows its own minimum reading time in minutes next to it.
   - A course can be videos only. AI suggestions use PDFs, so write a video-only course's test questions by hand.
 - **History**: who changed what on this course, and when.
 
@@ -82,7 +82,7 @@ Open a course from **Courses** to manage it:
 The **Questions** tab is the course's question bank. There are two kinds:
 
 - **Main test**: questions for the assessment.
-- **Reading test**: questions that pop up while reading, at a chosen page of a chosen deck.
+- **Reading test**: questions that pop up while reading, at a chosen page of a chosen PDF.
 
 For each question you set:
 
@@ -94,7 +94,7 @@ Tick **Mandatory** on a test question to include it in every assessment. People 
 
 **How the assessment is built.** Each attempt includes every mandatory question, plus random others, so that about 60% are mandatory, with at least 5 questions in total. If there aren't enough non-mandatory questions, a notice tells you how many to add.
 
-**AI suggestions.** Choose a deck and how many reading and test questions you want, then **Generate recommendations**. It can take a few minutes. Check every suggestion carefully, untick the ones you don't want, and click **Add N selected questions**. Suggested questions are never mandatory; edit them afterwards to change that.
+**AI suggestions.** Choose a PDF and how many reading and test questions you want, then **Generate recommendations**. It can take a few minutes. Check every suggestion carefully, untick the ones you don't want, and click **Add N selected questions**. Suggested questions are never mandatory; edit them afterwards to change that.
 
 Each person gets 3 random reading questions per reading session.
 

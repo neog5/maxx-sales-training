@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { confirmAction } from "@/components/ConfirmDialog";
 import { COURSE_PDF_BUCKET, COURSE_VIDEO_BUCKET, deckFileError, formatDuration, isVideo, reorderedPositions, storedMaterialFile, titleFromFileName, uploadCourseDeck, videoFileError, withSignedMaterialUrls } from "@/lib/course-materials";
 import { createClient } from "@/lib/supabase/client";
 import { readVideoDuration, uploadCourseVideo } from "@/lib/video-upload";
@@ -11,7 +12,7 @@ import { removeStoredFiles } from "@/lib/storage";
 // The course's reading materials, PDF decks and videos: learners go through them in this
 // order before the assessment. Materials come from the server, so each change re-renders the
 // page from there.
-export default function CourseMaterialsClient({ course, materials, readingCounts, readOnly }) {
+export default function CourseMaterialsClient({ course, materials: savedMaterials, readingCounts, readOnly }) {
   const supabase = createClient();
   const router = useRouter();
   const { run, busy, fail, notices } = useAdminMutation();
@@ -19,6 +20,15 @@ export default function CourseMaterialsClient({ course, materials, readingCounts
   // Typed per-deck minimum times, in minutes, before they're saved ("" = use the course's time).
   const [times, setTimes] = useState({});
   const [videoProgress, setVideoProgress] = useState(0);
+  // A new order shows straight away while it saves. It's tied to the materials it was made
+  // from, so once the page refreshes with the saved order it no longer applies.
+  const [pending, setPending] = useState(null);
+  const materials = pending?.from === savedMaterials
+    ? pending.order.map((id) => savedMaterials.find((material) => material.id === id)).filter(Boolean)
+    : savedMaterials;
+  const listRef = useRef(null);
+  // The row being dragged: its index, where it would drop, how far it has moved, its height.
+  const [drag, setDrag] = useState(null);
 
   async function change(label, action, messages, { refreshOnFailure = false } = {}) {
     const data = await run(label, action, messages);
@@ -54,7 +64,7 @@ export default function CourseMaterialsClient({ course, materials, readingCounts
       return;
     }
     change("upload", () => uploadDecks(files),
-      { success: files.length === 1 ? "Deck added. Give it a clear title below." : `${files.length} decks added. Give them clear titles below.` },
+      { success: files.length === 1 ? "PDF added. Give it a clear title below." : `${files.length} PDFs added. Give them clear titles below.` },
       { refreshOnFailure: true });
   }
 
@@ -99,35 +109,64 @@ export default function CourseMaterialsClient({ course, materials, readingCounts
     else window.location.assign(url);
   }
 
-  function saveTitle(material) {
-    const title = (titles[material.id] ?? material.title).trim();
-    if (title === material.title) return;
-    if (!title) {
-      setTitles((current) => ({ ...current, [material.id]: material.title }));
-      return;
+  // Each PDF's minimum reading time: its own (migration 019), or the course's default when it
+  // has none. The row shows the time that actually applies.
+  const savedSeconds = (material) => material.read_seconds ?? course.read_seconds;
+  const minutesOf = (material) => String(savedSeconds(material) / 60);
+
+  // Typed titles and minutes wait for "Save changes", like Course details; reordering, adding
+  // and removing still happen straight away. `edits` lists what each changed row would save.
+  const edits = materials.flatMap((material) => {
+    const change = {};
+    const title = titles[material.id]?.trim();
+    if (title !== undefined && title !== material.title) change.title = title;
+    const typed = times[material.id];
+    if (typed !== undefined && !isVideo(material)) {
+      const seconds = typed.trim() === "" ? NaN : Math.round(Number(typed) * 60);
+      if (seconds !== savedSeconds(material)) change.read_seconds = seconds;
     }
-    change(`title-${material.id}`, () => supabase.from("course_materials").update({ title }).eq("id", material.id), { success: "Title saved." });
+    return Object.keys(change).length ? [{ material, change }] : [];
+  });
+  const [justSaved, setJustSaved] = useState(false);
+
+  function discardEdits() {
+    setTitles({});
+    setTimes({});
   }
 
-  // A deck's own minimum reading time (migration 019). Empty uses the course's time.
-  function saveTime(material) {
-    const typed = times[material.id];
-    if (typed === undefined) return;
-    const seconds = typed === "" ? null : Math.round(Number(typed) * 60);
-    if (seconds !== null && (!Number.isFinite(seconds) || seconds < 0)) {
-      setTimes((current) => ({ ...current, [material.id]: undefined }));
+  async function saveEdits() {
+    if (!edits.length || busy) return;
+    if (edits.some(({ change }) => change.title === "")) {
+      fail("Every item needs a title.");
       return;
     }
-    if (seconds === (material.read_seconds ?? null)) return;
-    change(`time-${material.id}`, () => supabase.from("course_materials").update({ read_seconds: seconds }).eq("id", material.id),
-      { success: seconds === null ? "This deck now uses the course’s reading time." : "Reading time for this deck saved." });
+    if (edits.some(({ change }) => "read_seconds" in change && !(change.read_seconds >= 0))) {
+      fail("Enter the minutes as a number, like 1 or 2.5.");
+      return;
+    }
+    const saved = await change("edits", async () => {
+      for (const { material, change: fields } of edits) {
+        const result = await supabase.from("course_materials").update(fields).eq("id", material.id);
+        if (result.error) return result;
+      }
+      return { data: true };
+    }, { fallback: "Couldn’t save. Try again." }, { refreshOnFailure: true });
+    if (!saved) return;
+    discardEdits();
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 2500);
   }
+
+  const saveOnEnter = (event) => { if (event.key === "Enter") saveEdits(); };
 
   // Writes the new positions one material at a time and stops at the first failure. The page
   // refreshes either way so it shows the order actually saved.
   function move(index, toIndex) {
     const changes = reorderedPositions(materials, index, toIndex);
     if (!changes.length) return;
+    const order = materials.map((material) => material.id);
+    order.splice(toIndex, 0, ...order.splice(index, 1));
+    setPending({ from: savedMaterials, order });
     change("move", async () => {
       for (const { id, position } of changes) {
         const result = await supabase.from("course_materials").update({ position }).eq("id", id);
@@ -137,11 +176,56 @@ export default function CourseMaterialsClient({ course, materials, readingCounts
     }, { fallback: "Couldn’t save the new order. Try again." }, { refreshOnFailure: true });
   }
 
+  // Drag to reorder, by the ⠿ handle, with a mouse or a finger. The dragged row follows the
+  // pointer and the rows it passes slide aside; it drops where the pointer is let go. The
+  // handle also takes the arrow keys, for keyboards.
+  function startDrag(event, index) {
+    if (busy || event.button > 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const height = event.currentTarget.closest("li").getBoundingClientRect().height + 8;
+    setDrag({ index, over: index, startY: event.clientY, dy: 0, height });
+  }
+
+  function moveDrag(event) {
+    if (!drag) return;
+    const others = [...listRef.current.querySelectorAll("li[data-index]")].filter((row) => Number(row.dataset.index) !== drag.index);
+    // Rows already slid aside are measured where they started, so the target doesn't flicker.
+    const over = others.filter((row) => {
+      const rect = row.getBoundingClientRect();
+      const shift = Number(row.dataset.shift || 0);
+      return rect.top - shift + rect.height / 2 < event.clientY;
+    }).length;
+    setDrag({ ...drag, over, dy: event.clientY - drag.startY });
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    const { index, over } = drag;
+    setDrag(null);
+    if (over !== index) move(index, over);
+  }
+
+  function dragKeys(event, index) {
+    const to = event.key === "ArrowUp" ? index - 1 : event.key === "ArrowDown" ? index + 1 : null;
+    if (to === null) return;
+    event.preventDefault();
+    if (!busy) move(index, to);
+  }
+
+  // How far a row slides while another one is dragged past it.
+  function shiftOf(index) {
+    if (!drag || index === drag.index) return 0;
+    if (drag.index < index && index <= drag.over) return -drag.height;
+    if (drag.over <= index && index < drag.index) return drag.height;
+    return 0;
+  }
+
   async function remove(material) {
     const count = readingCounts[material.id] || 0;
     const warning = count ? ` Its ${count} reading question${count === 1 ? "" : "s"} will be deleted too.` : "";
-    if (!window.confirm(`Remove “${material.title}” from ${course.code}?${warning} Past attempts are not affected.`)) return;
-    const removed = await change(`remove-${material.id}`, () => supabase.from("course_materials").delete().eq("id", material.id), { success: isVideo(material) ? "Video removed." : "Deck removed." });
+    if (!(await confirmAction(`Remove “${material.title}” from ${course.code}?${warning} Past attempts are not affected.`, { confirmLabel: "Remove", danger: true }))) return;
+    const removed = await change(`remove-${material.id}`, () => supabase.from("course_materials").delete().eq("id", material.id), { success: isVideo(material) ? "Video removed." : "PDF removed." });
     const file = removed && storedMaterialFile(material);
     if (file) await removeStoredFiles(supabase, file.bucket, [file.path]);
   }
@@ -151,50 +235,63 @@ export default function CourseMaterialsClient({ course, materials, readingCounts
   return (
     <section className="tp-card tp-form-card course-decks">
       <div className="tp-label form-section-label--tight">Course material</div>
-      <p className="course-admin__hint">“min” sets one deck’s own reading time.</p>
+      {materials.length > 1 && !readOnly && <p className="course-admin__hint">Drag ⠿ to reorder.</p>}
       {notices}
 
-      <ol className="course-decks__list">
+      <ol ref={listRef} className={`course-decks__list${drag ? " is-dragging" : ""}`}>
         {materials.map((material, index) => (
-          <li key={material.id} className="course-decks__row">
-            <span className="course-decks__number" title={isVideo(material) ? "Video" : "PDF deck"}>{index + 1}</span>
+          <li key={material.id} data-index={index} data-shift={shiftOf(index)}
+            className={`course-decks__row${drag?.index === index ? " is-dragged" : ""}`}
+            style={drag ? { transform: `translateY(${drag.index === index ? drag.dy : shiftOf(index)}px)` } : undefined}>
+            {!readOnly && materials.length > 1 && (
+              <button type="button" className="course-decks__handle" aria-label={`Reorder ${material.title} (arrow keys move it)`} title="Drag to reorder"
+                disabled={Boolean(busy)} onPointerDown={(event) => startDrag(event, index)} onPointerMove={moveDrag}
+                onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={(event) => dragKeys(event, index)}>⠿</button>
+            )}
+            <span className="course-decks__number" title={isVideo(material) ? "Video" : "PDF"}>{index + 1}</span>
             <input className="tp-input" aria-label={`Title of item ${index + 1}`} value={titles[material.id] ?? material.title} disabled={readOnly || Boolean(busy)}
               onChange={(event) => setTitles((current) => ({ ...current, [material.id]: event.target.value }))}
-              onBlur={() => saveTitle(material)}
-              onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+              onKeyDown={saveOnEnter} />
             <span className="course-decks__meta">
               {isVideo(material)
                 ? ["Video", formatDuration(material.duration_seconds)].filter(Boolean).join(" · ")
-                : `PDF · ${readingCounts[material.id] || 0} reading ${readingCounts[material.id] === 1 ? "question" : "questions"}`}
+                : `PDF · ${readingCounts[material.id] || 0} ${readingCounts[material.id] === 1 ? "question" : "questions"}`}
             </span>
-            {isVideo(material) ? <span /> : (
-              <label className="course-decks__time" title="Minimum reading time for this deck. Leave empty to use the course’s time.">
+            {isVideo(material) ? <span className="course-decks__time" aria-hidden="true" /> : (
+              <label className="course-decks__time" title="Minimum reading time for this PDF">
                 <input className="tp-input" type="number" min="0" step="0.5" inputMode="decimal"
                   aria-label={`Minimum reading minutes for ${material.title}`}
-                  placeholder={String(course.read_seconds / 60)}
-                  value={times[material.id] ?? (material.read_seconds == null ? "" : String(material.read_seconds / 60))}
+                  value={times[material.id] ?? minutesOf(material)}
                   disabled={readOnly || Boolean(busy)}
                   onChange={(event) => setTimes((current) => ({ ...current, [material.id]: event.target.value }))}
-                  onBlur={() => saveTime(material)}
-                  onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                  onKeyDown={saveOnEnter} />
                 <span>min</span>
               </label>
             )}
-            <button type="button" className="tp-btn tp-btn-ghost" onClick={() => open(material)}>Open</button>
-            {!readOnly && <>
-              <button type="button" className="tp-btn tp-btn-ghost" aria-label={`Move ${material.title} up`} disabled={Boolean(busy) || index === 0} onClick={() => move(index, index - 1)}>↑</button>
-              <button type="button" className="tp-btn tp-btn-ghost" aria-label={`Move ${material.title} down`} disabled={Boolean(busy) || index === materials.length - 1} onClick={() => move(index, index + 1)}>↓</button>
-              <button type="button" className="tp-btn tp-btn-ghost" aria-label={`Remove ${material.title}`} disabled={Boolean(busy)} onClick={() => remove(material)}>{busy === `remove-${material.id}` ? "…" : "×"}</button>
-            </>}
+            <button type="button" className="tp-btn tp-btn-ghost course-decks__open" onClick={() => open(material)}>Open</button>
+            {!readOnly && (
+              <button type="button" className="tp-btn tp-btn-ghost course-decks__remove" aria-label={`Remove ${material.title}`} title="Remove" disabled={Boolean(busy)} onClick={() => remove(material)}>{busy === `remove-${material.id}` ? "…" : "×"}</button>
+            )}
           </li>
         ))}
         {materials.length === 0 && <li className="chip-list__empty">Nothing yet.</li>}
       </ol>
 
+      {!readOnly && (edits.length > 0 || justSaved) && (
+        <div className="course-decks__save">
+          {edits.length > 0 ? (
+            <>
+              <button type="button" className="tp-btn tp-btn-primary" disabled={Boolean(busy)} onClick={saveEdits}>{busy === "edits" ? "Saving…" : "Save changes"}</button>
+              <button type="button" className="tp-btn tp-btn-ghost" disabled={Boolean(busy)} onClick={discardEdits}>Discard</button>
+            </>
+          ) : <span className="course-decks__saved">Saved ✓</span>}
+        </div>
+      )}
+
       {!readOnly && (
         <div className="course-decks__actions">
           <label className="tp-btn tp-btn-ghost course-decks__upload" aria-disabled={Boolean(busy)}>
-            {busy === "upload" ? "Uploading…" : "+ Add PDF decks"}
+            {busy === "upload" ? "Uploading…" : "+ Add PDFs"}
             <input type="file" accept="application/pdf,.pdf" multiple disabled={Boolean(busy)} onChange={addDecks} hidden />
           </label>
           <label className="tp-btn tp-btn-ghost course-decks__upload" aria-disabled={Boolean(busy)}>

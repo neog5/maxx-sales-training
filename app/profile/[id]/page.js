@@ -107,15 +107,12 @@ export default async function ProfilePage({ params }) {
       <TopNav profile={viewer} />
       <main className="tp-page tp-fade-in">
         {isAdmin(viewer.role) && <Link href={routes.people} className="tp-btn tp-btn-ghost back-link">← Back to people</Link>}
-        <div className="page-heading profile-heading">
-          <h1 className="tp-display">{isSelf ? "Your training record" : name}</h1>
-        </div>
-
-        <section className="tp-card profile-summary">
+        {/* The name in the card is the page title: a heading above it only repeated it. */}
+        <section className="tp-card profile-summary profile-heading">
           <div className="profile-summary__identity">
             <div className="profile-summary__avatar" aria-hidden="true">{initial(person.full_name)}</div>
             <div>
-              <h2 className="profile-summary__name tp-display">{name}</h2>
+              <h1 className="profile-summary__name tp-display">{name}</h1>
               <div className="profile-summary__role">{ROLE_LABELS[person.role] || person.role}{person.email && <> · <span className="profile-summary__email">{person.email}</span></>}</div>
             </div>
           </div>
@@ -196,26 +193,26 @@ export default async function ProfilePage({ params }) {
               <div className="tp-label">Assessment attempts</div>
             </div>
           </div>
-          <div className="tp-card profile-history">
-            <div className="profile-attempt-table__head">
+          <div className="tp-card profile-history data-table">
+            <div className="profile-attempt-table__head data-table__head">
               <div>Course</div><div>Score</div><div>Result</div><div>Mandatory</div><div>Date</div><div></div>
             </div>
-            <div className="tp-scroll profile-history__scroll">
+            <div className="tp-scroll profile-history__scroll data-table__body">
               {attempts.map((attempt) => {
                 const summary = summarizeAnswers(questionsByAttempt.get(attempt.id) || []);
                 return (
-                  <div key={attempt.id} className="profile-attempt-table__row">
-                    <div>
+                  <div key={attempt.id} className="profile-attempt-table__row data-table__row">
+                    <div className="cell-main">
                       <strong>{attempt.courses?.title || "Course"}</strong>
                       <small>{summary.total} {summary.total === 1 ? "question" : "questions"}{!requiredCourseIds.has(attempt.course_id) && " · optional course"}</small>
                     </div>
-                    <div className="tp-mono">{attempt.score}%</div>
-                    <div><StatusBadge tone={attempt.passed ? "success" : "danger"}>{attempt.passed ? "Passed" : "Not passed"}</StatusBadge></div>
-                    <div className={summary.mandatoryPassed ? "mandatory-status is-met" : "mandatory-status is-unmet"}>
+                    <div className="tp-mono cell-meta" data-label="Score">{attempt.score}%</div>
+                    <div className="cell-side"><StatusBadge tone={attempt.passed ? "success" : "danger"}>{attempt.passed ? "Passed" : "Not passed"}</StatusBadge></div>
+                    <div className={`${summary.mandatoryPassed ? "mandatory-status is-met" : "mandatory-status is-unmet"} ${summary.mandatoryCount ? "cell-meta" : "cell-hide"}`} data-label="Mandatory">
                       {summary.mandatoryCount ? `${summary.mandatoryCorrectCount} of ${summary.mandatoryCount} correct` : "—"}
                     </div>
-                    <div className="profile-attempt-date"><LocalDate value={attempt.submitted_at} /></div>
-                    <div><Link href={routes.attempt(person.id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>
+                    <div className="profile-attempt-date cell-meta"><LocalDate value={attempt.submitted_at} /></div>
+                    <div className="cell-action"><Link href={routes.attempt(person.id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>
                   </div>
                 );
               })}

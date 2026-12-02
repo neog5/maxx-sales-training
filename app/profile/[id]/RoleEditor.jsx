@@ -42,7 +42,7 @@ export default function RoleEditor({ profileId, initialRole, roles }) {
         <select className="tp-input" aria-label="User role" value={role} onChange={(event) => setRole(event.target.value)}>
           {roles.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
         </select>
-        <button type="button" className="tp-btn tp-btn-primary" disabled={saving || role === savedRole} onClick={saveRole}>
+        <button type="button" className={`tp-btn tp-btn-primary${!saving && role === savedRole ? " is-unchanged" : ""}`} disabled={saving || role === savedRole} onClick={saveRole}>
           {saving ? "Saving…" : "Save role"}
         </button>
       </div>

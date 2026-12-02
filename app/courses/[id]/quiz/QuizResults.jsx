@@ -2,7 +2,6 @@ import Link from "next/link";
 import BackToCourses from "@/components/BackToCourses";
 import BigTick from "@/components/BigTick";
 import Dial from "@/components/Dial";
-import StatusBadge from "@/components/StatusBadge";
 import { MAX_ATTEMPTS } from "@/lib/attempts";
 import { routes } from "@/lib/routes";
 
@@ -38,16 +37,14 @@ function ReviewCard({ question, number }) {
 export default function QuizResults({ course, result, attemptsLeft, onRetake }) {
   return (
     <div className="assessment-page tp-fade-in">
-      <div className="tp-label">{course.title}</div>
-      <h1 className="tp-display assessment-results-title">Your results</h1>
+      <div className="tp-label assessment-results-course">{course.title}</div>
 
       <div className={`tp-card assessment-result-card ${result.passed ? "is-passed" : "is-failed"}`}>
         {result.passed
           ? <BigTick size={120} label="Passed" />
           : <Dial pct={result.score} size={120} color="var(--danger)" label={`${result.score}%`} sub="score" />}
         <div className="assessment-result-card__copy">
-          <StatusBadge tone={result.passed ? "success" : "danger"}>{result.passed ? "Passed" : "Not passed"}</StatusBadge>
-          <h2 className="tp-display">{result.passed ? "You passed" : "Not passed"}</h2>
+          <h1 className="tp-display">{result.passed ? "You passed" : "Not passed"}</h1>
           <div className="assessment-result-card__detail">
             Your score: {result.score}% ({result.correctCount} of {result.total} correct) · Passing score: {course.pass_threshold}%
           </div>

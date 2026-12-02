@@ -1,6 +1,7 @@
 "use client";
 
 import Notice from "@/components/Notice";
+import { confirmAction } from "@/components/ConfirmDialog";
 import useMutation from "@/hooks/useMutation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -10,11 +11,11 @@ import { createClient } from "@/lib/supabase/client";
 export default function ArchiveEditor({ profileId, name, archived }) {
   const { run, busy, error } = useMutation({ refresh: true });
 
-  function toggle() {
+  async function toggle() {
     const prompt = archived
       ? `Restore ${name}? They can sign in again.`
       : `Archive ${name}? They lose access. Records are kept, and you can restore them.`;
-    if (!window.confirm(prompt)) return;
+    if (!(await confirmAction(prompt, { confirmLabel: archived ? "Restore" : "Archive", danger: !archived }))) return;
     run("archive", () => createClient()
       .from("profiles")
       .update({ archived_at: archived ? null : new Date().toISOString() })

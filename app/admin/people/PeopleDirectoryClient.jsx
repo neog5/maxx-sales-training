@@ -21,6 +21,8 @@ const SORTS = {
   recent: (a, b) => (Date.parse(b.lastActiveAt || 0) || 0) - (Date.parse(a.lastActiveAt || 0) || 0) || byName(a, b),
 };
 
+const SORT_CHOICES = [["attention", "Training status"], ["name", "Name"], ["score", "Performance"], ["recent", "Last active"], ["attempts", "Attempts"], ["role", "Role"]];
+
 function SortHeader({ label, sortKey, sort, onSort }) {
   const active = sort.key === sortKey;
   return (
@@ -41,6 +43,9 @@ export default function PeopleDirectoryClient({ people: everyone, initialStatus 
   const [role, setRole] = useState("all");
   const [status, setStatus] = useState(initialStatus);
   const [sort, setSort] = useState({ key: "attention", reversed: false });
+  // Phones: the role, status and sort menus fold behind a Filters button.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = (role !== "all") + (status !== "all") + (sort.key !== "attention");
   const sortBy = (key) => setSort((current) => ({ key, reversed: current.key === key ? !current.reversed : false }));
 
   const filteredPeople = useMemo(() => {
@@ -82,21 +87,31 @@ export default function PeopleDirectoryClient({ people: everyone, initialStatus 
 
       {invites && <InvitePanel invites={invites} groups={groups} existingEmails={everyone.map((person) => person.email)} />}
 
-      <section className="tp-card directory-toolbar" aria-label="Directory filters">
+      <section className={`tp-card directory-toolbar${filtersOpen ? " is-open" : ""}`} aria-label="Directory filters">
         <SearchField value={query} onChange={setQuery} />
-        <label>
+        <button type="button" className="tp-btn tp-btn-ghost directory-filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+          Filters{activeFilters ? ` (${activeFilters})` : ""}
+        </button>
+        <label className="directory-filter">
           <span className="tp-sr-only">Filter by role</span>
           <select className="tp-input" value={role} onChange={(event) => setRole(event.target.value)}>
             <option value="all">All roles</option>
             {VISIBLE_ROLES.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
           </select>
         </label>
-        <label>
+        <label className="directory-filter">
           <span className="tp-sr-only">Filter by training status</span>
           <select className="tp-input" value={status} onChange={(event) => setStatus(event.target.value)}>
             <option value="all">All active people</option>
             {ATTENTION_STATUSES.map((value) => <option key={value} value={value}>{ATTENTION_LABELS[value]}</option>)}
             <option value="archived">Archived ({archivedPeople.length})</option>
+          </select>
+        </label>
+        {/* Phones: the column headers are hidden there, so sorting moves into a menu. */}
+        <label className="phone-only directory-filter">
+          <span className="tp-sr-only">Sort by</span>
+          <select className="tp-input" value={sort.key} onChange={(event) => setSort({ key: event.target.value, reversed: false })}>
+            {SORT_CHOICES.map(([value, label]) => <option key={value} value={value}>Sort: {label}</option>)}
           </select>
         </label>
       </section>
@@ -105,8 +120,8 @@ export default function PeopleDirectoryClient({ people: everyone, initialStatus 
         {status === "archived" ? `Showing ${filteredPeople.length} of ${archivedPeople.length} archived people` : `Showing ${filteredPeople.length} of ${people.length} people`}
       </div>
 
-      <section className="tp-card people-table">
-        <div className="people-table__head">
+      <section className="tp-card people-table data-table">
+        <div className="people-table__head data-table__head">
           <SortHeader label="Person" sortKey="name" sort={sort} onSort={sortBy} />
           <SortHeader label="Role" sortKey="role" sort={sort} onSort={sortBy} />
           <SortHeader label="Training status" sortKey="attention" sort={sort} onSort={sortBy} />
@@ -115,14 +130,14 @@ export default function PeopleDirectoryClient({ people: everyone, initialStatus 
           <SortHeader label="Last active" sortKey="recent" sort={sort} onSort={sortBy} />
           <div></div>
         </div>
-        <div className="tp-scroll people-table__body">
+        <div className="tp-scroll people-table__body data-table__body">
           {filteredPeople.map((person) => (
-            <article className="people-table__row" key={person.id}>
-              <PersonIdentity person={person}>
+            <article className="people-table__row data-table__row" key={person.id}>
+              <PersonIdentity person={person} className="cell-main">
                 {person.email}
               </PersonIdentity>
-              <div><span className={`tp-badge role-badge role-badge--${visibleRole(person.role)}`}>{ROLE_LABELS[person.role] || person.role}</span></div>
-              <div>
+              <div className="cell-meta"><span className={`tp-badge role-badge role-badge--${visibleRole(person.role)}`}>{ROLE_LABELS[person.role] || person.role}</span></div>
+              <div className="cell-side">
                 {person.archived_at ? <span className="tp-badge">Archived <LocalDate value={person.archived_at} /></span> : <span
                   className={`training-status training-status--${person.attentionStatus}`}
                   title={person.attentionStatus === "not-started" ? "No completed attempts on required courses" : "Based on the latest completed attempt on a required course"}
@@ -130,13 +145,13 @@ export default function PeopleDirectoryClient({ people: everyone, initialStatus 
                   <span aria-hidden="true"></span>{ATTENTION_LABELS[person.attentionStatus]}
                 </span>}
               </div>
-              <div className="tp-mono">{person.attemptCount}</div>
-              <div className="people-performance">
+              <div className="tp-mono cell-hide">{person.attemptCount}</div>
+              <div className={`people-performance ${person.averageScore === null ? "cell-hide" : "cell-meta"}`} data-label="Score">
                 <span className="tp-mono">{person.averageScore === null ? "—" : `${person.averageScore}%`}</span>
                 {person.passRate !== null && <small>{person.passRate}% pass</small>}
               </div>
-              <div className="people-last-active">{person.lastActiveAt ? <LocalDate value={person.lastActiveAt} /> : "No activity"}</div>
-              <div><Link href={routes.profile(person.id)} className="tp-btn tp-btn-ghost people-view-link">View</Link></div>
+              <div className="people-last-active cell-meta" data-label={person.lastActiveAt ? "Active" : undefined}>{person.lastActiveAt ? <LocalDate value={person.lastActiveAt} /> : "No activity"}</div>
+              <div className="cell-action"><Link href={routes.profile(person.id)} className="tp-btn tp-btn-ghost people-view-link">View</Link></div>
             </article>
           ))}
           {filteredPeople.length === 0 && (

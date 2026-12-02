@@ -27,31 +27,32 @@ function CourseStatus({ course, assignmentCount }) {
       </span>
     );
   }
+  // One short badge; the longer meaning is on hover.
   const access = courseAccess(course);
-  if (access === "hidden") return <span className="course-status course-status--hidden">Draft<small>Only admins</small></span>;
-  if (access === "everyone") return <span className="course-status course-status--everyone">Everyone<small>{course.everyone_required ? "Required for all" : "Optional for all"}</small></span>;
-  return assignmentCount
-    ? <span className="course-status course-status--live">Given to groups or people<small>Only those it’s given to</small></span>
-    : <span className="course-status course-status--hidden">Nobody yet<small>Not given to anyone</small></span>;
+  const [label, tone, meaning] = access === "hidden" ? ["Draft", "hidden", "Only admins can see it"]
+    : access === "everyone" ? [course.everyone_required ? "Everyone · Required" : "Everyone · Optional", "everyone", course.everyone_required ? "Required for everyone" : "Optional for everyone"]
+    : assignmentCount ? ["Groups & people", "live", "Only the groups and people it’s given to"]
+    : ["Nobody yet", "hidden", "Not given to anyone yet"];
+  return <span className={`course-badge course-badge--${tone}`} title={meaning}>{label}</span>;
 }
 
 function CourseRows({ rows, counts, empty }) {
   return (
-    <div className="tp-card course-admin-table">
-      <div className="course-admin-table__head">
+    <div className="tp-card course-admin-table data-table">
+      <div className="course-admin-table__head data-table__head">
         <div>Course</div><div>Who can see it</div><div>Questions</div><div>Given to</div><div>Attempts</div><div></div>
       </div>
       {rows.map((course) => (
-        <div className="course-admin-table__row" key={course.id}>
-          <div>
+        <div className="course-admin-table__row data-table__row" key={course.id}>
+          <div className="cell-main">
             <Link className="profile-link" href={routes.adminCourse(course.id)}>{course.title}</Link>
             <small className="tp-mono">{course.code}</small>
           </div>
-          <div><CourseStatus course={course} assignmentCount={counts.assignments.get(course.id) || 0} /></div>
-          <div className="tp-mono">{course.view_only ? <small>No assessment</small> : counts.questions.get(course.id) || 0}</div>
-          <div className="tp-mono">{counts.assignments.get(course.id) || 0}</div>
-          <div className="tp-mono">{counts.attempts.get(course.id) || 0}</div>
-          <div><Link href={routes.adminCourse(course.id)} className="tp-btn tp-btn-ghost people-view-link">Manage</Link></div>
+          <div className="cell-side"><CourseStatus course={course} assignmentCount={counts.assignments.get(course.id) || 0} /></div>
+          <div className="tp-mono cell-meta" data-label={course.view_only ? undefined : "Questions"}>{course.view_only ? <small>No assessment</small> : counts.questions.get(course.id) || 0}</div>
+          <div className="tp-mono cell-meta" data-label="Given to">{counts.assignments.get(course.id) || 0}</div>
+          <div className="tp-mono cell-meta" data-label="Attempts">{counts.attempts.get(course.id) || 0}</div>
+          <div className="cell-action"><Link href={routes.adminCourse(course.id)} className="tp-btn tp-btn-ghost people-view-link">Manage</Link></div>
         </div>
       ))}
       {rows.length === 0 && <div className="admin-insight-empty">{empty}</div>}
@@ -92,12 +93,12 @@ export default async function CoursesAdminPage() {
         </div>
 
         <section className="profile-report-section">
-          <div className="section-heading-row"><div><div className="tp-label">Current courses</div><span>{current.length} {current.length === 1 ? "course" : "courses"}</span></div></div>
+          <div className="section-heading-row"><div><div className="tp-label">{current.length} {current.length === 1 ? "course" : "courses"}</div></div></div>
           <CourseRows rows={current} counts={counts} empty="No current courses. Add one to get started." />
         </section>
 
         <section className="profile-report-section">
-          <div className="section-heading-row"><div><div className="tp-label">Archived courses</div><span>Hidden from learners</span></div></div>
+          <div className="section-heading-row"><div><div className="tp-label">Archived</div><span>Hidden from learners</span></div></div>
           <CourseRows rows={archived} counts={counts} empty="No archived courses." />
         </section>
       </main>

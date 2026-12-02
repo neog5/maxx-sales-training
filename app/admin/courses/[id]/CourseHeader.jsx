@@ -23,7 +23,7 @@ export default function CourseHeader({ course, active, questionCount, recordCoun
           )}
         </div>
         <div className="course-heading__side">
-          <p>{recordCount} training {recordCount === 1 ? "record" : "records"}</p>
+          <p>{recordCount} <span className="hide-phone">training </span>{recordCount === 1 ? "record" : "records"}</p>
           {actions}
         </div>
       </div>

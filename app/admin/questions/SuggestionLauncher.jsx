@@ -3,13 +3,14 @@
 import { GENERATION_LIMITS } from "@/lib/question-suggestions";
 
 // Picks the deck and how many questions to generate, then starts generation.
-export default function SuggestionLauncher({ materials, deckId, onDeckChange, counts, onCountChange, onGenerate }) {
+// `folded` hides it on phones until "Suggest with AI" is tapped; bigger screens always show it.
+export default function SuggestionLauncher({ materials, deckId, onDeckChange, counts, onCountChange, onGenerate, folded = false }) {
   const total = Number(counts.reading) + Number(counts.main);
   return (
-    <div className="suggestion-launch">
+    <div className={`suggestion-launch${folded ? " is-folded" : ""}`}>
       {materials.length > 1 ? (
         <label className="suggestion-launch__deck">
-          <b>Generate from deck</b>
+          <b>Generate from PDF</b>
           <select className="tp-input" value={deckId} onChange={(event) => onDeckChange(event.target.value)}>
             {materials.map((material, index) => <option key={material.id} value={material.id}>{material.number ?? index + 1}. {material.title}</option>)}
           </select>

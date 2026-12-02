@@ -300,12 +300,11 @@ export function ProfileSkeleton() {
       <TopNavSkeleton />
       <main className="tp-page">
         <BackLink />
-        <div className="page-heading profile-heading"><h1 className="tp-display"><T w={300} h={28} /></h1></div>
-        <section className="tp-card profile-summary">
+        <section className="tp-card profile-summary profile-heading">
           <div className="profile-summary__identity">
             <Bar w={52} h={52} r="50%" />
             <div>
-              <h2 className="profile-summary__name tp-display"><T w={180} h={19} /></h2>
+              <h1 className="profile-summary__name tp-display"><T w={180} h={19} /></h1>
               <div className="profile-summary__role"><T w={70} /></div>
             </div>
           </div>

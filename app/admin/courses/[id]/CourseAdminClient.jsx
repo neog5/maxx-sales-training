@@ -15,7 +15,6 @@ function detailsFrom(course) {
     title: course.title,
     description: course.description || "",
     pass_threshold: course.pass_threshold,
-    read_minutes: course.read_seconds / 60,
     view_only: course.view_only,
   };
 }
@@ -56,7 +55,6 @@ export default function CourseAdminClient({ course, materials, readingCounts, as
       title: details.title.trim(),
       description: details.description.trim() || null,
       pass_threshold: Number(details.pass_threshold),
-      read_seconds: Math.round(Number(details.read_minutes) * 60),
       view_only: details.view_only,
     }).eq("id", course.id), { success: "Course details saved." });
   }
@@ -71,10 +69,15 @@ export default function CourseAdminClient({ course, materials, readingCounts, as
           <fieldset disabled={archived || busy === "details"} className="course-admin__fieldset">
             <label className="tp-form-field"><div className="tp-label form-label">Title</div><input className="tp-input" value={details.title} onChange={(event) => updateDetail("title", event.target.value)} required /></label>
             <label className="tp-form-field"><div className="tp-label form-label">Description</div><textarea className="tp-input" rows={3} value={details.description} onChange={(event) => updateDetail("description", event.target.value)} /></label>
-            <div className="tp-form-grid tp-form-grid--equal">
-              <label className="tp-form-field"><div className="tp-label form-label">Passing score (%)</div><input className="tp-input" type="number" min="0" max="100" value={details.pass_threshold} disabled={details.view_only} onChange={(event) => updateDetail("pass_threshold", event.target.value)} required /></label>
-              <label className="tp-form-field"><div className="tp-label form-label">Minimum reading time per PDF deck (minutes)</div><input className="tp-input" type="number" min="0" step="0.5" value={details.read_minutes} onChange={(event) => updateDetail("read_minutes", event.target.value)} required /></label>
-            </div>
+            {/* Reading time is set per PDF under Course material; a passing score is only a number,
+                so it gets a small field on one line, and goes away for a course with no assessment. */}
+            {!details.view_only && (
+              <label className="inline-field">
+                <span className="tp-label form-label">Passing score</span>
+                <input className="tp-input" type="number" min="0" max="100" value={details.pass_threshold} onChange={(event) => updateDetail("pass_threshold", event.target.value)} required />
+                <span>%</span>
+              </label>
+            )}
             <label className="check-row check-row--last">
               <input type="checkbox" checked={details.view_only} onChange={(event) => updateDetail("view_only", event.target.checked)} />
               No assessment: certificate when the material is done

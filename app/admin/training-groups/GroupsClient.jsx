@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { confirmAction } from "@/components/ConfirmDialog";
 import { useMemo, useState } from "react";
 import { REQUIRED_HINT, RequiredSelect, requiredMessage } from "@/components/AssignmentControls";
 import MemberList from "@/components/MemberList";
@@ -35,6 +36,8 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
   const [selectedId, setSelectedId] = useState(initialGroups.some((group) => group.id === initialGroupId) ? initialGroupId : initialGroups[0]?.id);
   const [newGroup, setNewGroup] = useState("");
   const [edit, setEdit] = useState(null);
+  // Phones show the list or one group, not both (globals.css): picking a group opens it.
+  const [open, setOpen] = useState(false);
 
   const peopleById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
   const coursesById = useMemo(() => new Map(courses.map((course) => [course.id, course])), [courses]);
@@ -51,6 +54,8 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
     setSelectedId(groupId);
     setEdit(null);
     clear();
+    setOpen(true);
+    window.scrollTo({ top: 0 });
   }
 
   async function createGroup(event) {
@@ -63,6 +68,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
     setGroups((current) => [...current, created].sort(byGroupName));
     setNewGroup("");
     setSelectedId(created.id);
+    setOpen(true);
   }
 
   async function saveGroup(event) {
@@ -78,7 +84,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
 
   async function deleteGroup() {
     const warning = `Delete the training group “${selected.name}”? Courses given through it are removed from its members.`;
-    if (!window.confirm(warning)) return;
+    if (!(await confirmAction(warning, { confirmLabel: "Delete", danger: true }))) return;
     const deletedId = selectedId;
     if (!await run("delete", () => supabase.from("groups").delete().eq("id", deletedId), { success: "Deleted." })) return;
     const remaining = groups.filter((group) => group.id !== deletedId);
@@ -86,6 +92,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
     setMemberships((current) => current.filter((membership) => membership.group_id !== deletedId));
     setAssignments((current) => current.filter((assignment) => assignment.group_id !== deletedId));
     setSelectedId(remaining[0]?.id);
+    setOpen(false);
   }
 
   async function addMembers(userIds) {
@@ -126,12 +133,11 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
     <main className="tp-page tp-fade-in">
       <div className="page-heading">
         <h1 className="tp-display">Training groups</h1>
-        <p>Give courses to a whole group at once. A person can be in several groups.</p>
       </div>
 
       {notices}
 
-      <div className="groups-layout">
+      <div className={`groups-layout${open ? " is-open" : ""}`}>
         <aside className="tp-card groups-list">
           <form className="groups-list__create" onSubmit={createGroup}>
             <input className="tp-input" aria-label="New training group name" placeholder="New training group" value={newGroup} onChange={(event) => setNewGroup(event.target.value)} />
@@ -148,6 +154,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
 
         {selected ? (
           <section className="tp-card tp-form-card group-detail">
+            <button type="button" className="group-detail__back phone-only" onClick={() => { setOpen(false); setEdit(null); }}>← All groups</button>
             {edit ? (
               <form onSubmit={saveGroup} className="group-detail__edit">
                 <label className="tp-form-field"><div className="tp-label form-label">Name</div><input className="tp-input" value={edit.name} onChange={(event) => setEdit({ ...edit, name: event.target.value })} required /></label>

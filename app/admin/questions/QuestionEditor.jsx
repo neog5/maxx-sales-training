@@ -30,7 +30,7 @@ export function draftError(draft, imageFile) {
     return "Add the question and at least two answers.";
   }
   if (draft.question_type === "reading_test" && !draft.page_number) return "A reading checkpoint needs a PDF page number.";
-  if (draft.question_type === "reading_test" && !draft.material_id) return "Add a PDF deck first. Videos can’t have checkpoints.";
+  if (draft.question_type === "reading_test" && !draft.material_id) return "Add a PDF first. Videos can’t have checkpoints.";
   return questionImageError(imageFile);
 }
 
@@ -101,13 +101,13 @@ export default function QuestionEditor({ materials, draft, setDraft, imageFile, 
       {draft.question_type === "reading_test" && (
         <div className={`question-editor__row ${multipleDecks ? "question-editor__row--deck" : "question-editor__row--single"}`}>
           {multipleDecks && (
-            <Field label="Deck">
+            <Field label="PDF">
               <select className="tp-input" value={draft.material_id || ""} onChange={(event) => set({ material_id: event.target.value })}>
                 {materials.map((material, index) => <option key={material.id} value={material.id}>{material.number ?? index + 1}. {material.title}</option>)}
               </select>
             </Field>
           )}
-          <Field label={multipleDecks ? "Page in that deck" : "PDF page number"}>
+          <Field label={multipleDecks ? "Page in that PDF" : "PDF page number"}>
             <input className="tp-input" type="number" min="1" value={draft.page_number ?? ""} placeholder="e.g. 4" onChange={(event) => set({ page_number: event.target.value ? Number(event.target.value) : null })} />
           </Field>
         </div>

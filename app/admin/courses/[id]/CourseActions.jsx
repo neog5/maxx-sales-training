@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { confirmAction } from "@/components/ConfirmDialog";
 import { COURSE_PDF_BUCKET, COURSE_VIDEO_BUCKET, storedMaterialFile } from "@/lib/course-materials";
 import { QUESTION_IMAGE_BUCKET } from "@/lib/question-images";
 import { isSuperAdmin } from "@/lib/roles";
@@ -32,19 +33,15 @@ export default function CourseActions({ course, viewerRole, recordCount, materia
     const prompt = nextArchived
       ? `Archive ${course.code}? Learners lose access. Records are kept, and you can restore it.`
       : `Restore ${course.code}?`;
-    if (!window.confirm(prompt)) return;
+    if (!(await confirmAction(prompt, { confirmLabel: nextArchived ? "Archive" : "Restore", danger: nextArchived }))) return;
     const data = await run("archive", () => supabase.from("courses").update({ archived_at: nextArchived ? new Date().toISOString() : null }).eq("id", course.id),
       { success: nextArchived ? "Course archived." : "Course restored." });
     if (data) router.refresh();
   }
 
   async function deleteCourse() {
-    const typed = window.prompt(`Delete ${course.code} for good? This can’t be undone. Type the course code to confirm.`);
-    if (typed === null) return;
-    if (typed.trim().toUpperCase() !== course.code.toUpperCase()) {
-      fail("The course code didn’t match, so nothing was deleted.");
-      return;
-    }
+    if (!(await confirmAction(`Delete ${course.code} for good? This can’t be undone. Type the course code to confirm.`,
+      { confirmLabel: "Delete", danger: true, typeToConfirm: course.code }))) return;
     const deleted = await run("delete", async () => {
       const result = await supabase.from("courses").delete().eq("id", course.id).select("id");
       if (!result.error && !result.data?.length) throw new Error("You don’t have permission to delete courses.");

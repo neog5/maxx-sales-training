@@ -1,0 +1,34 @@
+# Post-launch features
+
+Features agreed with the product owner and deliberately left until after the production launch.
+Each entry says why it's wanted, what it should do, and what to watch out for.
+
+## Phone slide viewer
+
+**Why.** Most course PDFs are landscape slides. On a phone held upright a slide is about 330px
+wide, so tables and small labels (e.g. "Flexion Extension Gaps" in Freedom Knee) can't be read.
+Pinch zoom works, but then the learner pans around a box on a small screen. Raised in the
+phone review of 1 Dec 2026.
+
+**What it should do (phones only, `max-width: 680px`).**
+- Tapping a page opens it in a full-screen viewer drawn over the app (a fixed overlay, not the
+  browser's Fullscreen API, which iPhone Safari doesn't support for pages).
+- One slide at a time, as large as the screen allows. Swipe left/right moves between slides.
+  Pinch zooms within the slide; double-tap toggles fit and 2×.
+- When the phone is upright and the slide is landscape, show a small "Turn your phone" hint the
+  first time; turning the phone fills the screen with the slide.
+- A close button (and the phone's back gesture) returns to the reader on the same page.
+- Reading questions still appear: the question sheet slides up over the viewer when the learner
+  reaches a checkpoint page, exactly as it does over the reader.
+- The page reached in the viewer counts as reached in the reader (`onPageChange`), and the
+  reading timer keeps running.
+
+**Notes for building it.**
+- The reader already draws every page to a canvas (`app/courses/[id]/read/PdfReader.jsx`). The
+  viewer can re-render one page at the screen's size with pdf.js rather than scaling the
+  existing canvas, so text stays sharp.
+- Render only the current slide and its neighbours; phones run out of canvas memory if every
+  page is drawn at full-screen size.
+- Swipes must not fight the pinch zoom: only change slides when the slide isn't zoomed in.
+- Respect `prefers-reduced-motion` for the slide transition.
+- Test on a real iPhone (Safari) and Android (Chrome), upright and sideways.

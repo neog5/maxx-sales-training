@@ -115,7 +115,8 @@ export default function MultiPicker({ items, excludeIds = [], onAdd, placeholder
             }
           }}
         />
-        {chooseRequired ? (
+        {/* "Add as required / optional" only appear once something is picked. */}
+        {chooseRequired ? (selectedCount > 0 || busy) && (
           <span className="picker__add-choice">
             <button type="button" className="tp-btn tp-btn-primary" disabled={!selectedCount || busy} onClick={() => add(true)}>
               {busy ? "Saving…" : "Add as required"}

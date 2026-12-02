@@ -27,7 +27,7 @@ export default async function CertificatePage({ params }) {
       <TopNav profile={profile} />
       <main className="tp-page certificate-page tp-fade-in">
         <Link href={isOwn ? routes.courses : routes.profile(certificate.user_id)} className="tp-btn tp-btn-ghost back-link">
-          ← Back to {isOwn ? "my courses" : certificate.recipient_name}
+          ← Back to {isOwn ? "courses" : certificate.recipient_name}
         </Link>
         <div className="page-heading certificate-heading">
           <BigTick size={72} label="Course completed" />

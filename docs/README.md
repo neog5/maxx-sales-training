@@ -17,5 +17,6 @@
 | [Operations](developer/operations.md) | Database changes, email alerts, certificate template, common admin requests |
 | [Testing](TESTING.md) | Automated tests and the manual test plan ([latest results](TEST-RESULTS.md)) |
 | [WordPress import](wordpress-import.md) | Moving courses over from the old LearnDash portal |
+| [Post-launch features](post-launch-features.md) | Features agreed for after the production launch, with what each should do |
 
 Keep these up to date in the same change as the code. The data model and setup lists change with every migration.
