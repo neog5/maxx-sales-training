@@ -64,7 +64,7 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 ### Phase 1 · Production Supabase (business account)
 
 6. Create the production project on the business account, on the **Pro** plan (needed for video storage), in the same region as dev.
-7. Build the schema: run `supabase/setup.sql`, `supabase/requested-changes.sql`, then every `supabase/migrations/NNN_*.sql` in order, from `001` to the newest (`020` at the time of writing). Don't run the `.undo.sql` files or `seed.sql`. Then check that the buckets `course-pdfs`, `course-videos` and `question-images` exist, and that `course-pdfs` and `course-videos` are private.
+7. Build the schema: run `supabase/setup.sql`, `supabase/requested-changes.sql`, then every `supabase/migrations/NNN_*.sql` in order, from `001` to the newest. Don't run the `.undo.sql` files or `seed.sql`. `node scripts/build-schema.mjs` does all of this in order, with `SUPABASE_DB_URL` set in the shell only; it refuses to run on a project that already has the tables, and checks the buckets at the end. Then check that the buckets `course-pdfs`, `course-videos` and `question-images` exist, and that `course-pdfs` and `course-videos` are private.
 8. Point a scratch copy of `SUPABASE_DB_URL` at the new project and run `npm run test:db` once. It runs inside a transaction that is rolled back, so it leaves nothing behind. Then remove the scratch value.
 9. Storage → Settings: raise the global upload limit to **2 GB** (needs the Owner or Administrator role), or video uploads fail.
 10. Authentication → URL Configuration: Site URL `https://training.maxxorthoportal.com`. Add `https://training.maxxorthoportal.com/reset-password` to Redirect URLs.
