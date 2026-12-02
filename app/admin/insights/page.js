@@ -1,6 +1,7 @@
 import Link from "next/link";
 import LocalDate from "@/components/LocalDate";
 import QuestionPerformance from "@/components/QuestionPerformance";
+import SortableRows from "@/components/SortableTable";
 import StatusBadge from "@/components/StatusBadge";
 import { calculateQuestionPerformance } from "@/lib/assessment";
 import { requiredAttemptsOnly, summarizeAttemptsByUser } from "@/lib/attempt-stats";
@@ -127,12 +128,26 @@ export default async function InsightsPage() {
             </div>
           </div>
           <div className="tp-card attempt-table data-table">
-            <div className="attempt-table__head data-table__head">
-              <div>Person</div><div>Course</div><div>Score</div><div>Result</div><div>Questions</div><div>Date</div><div></div>
-            </div>
-            <div className="tp-scroll attempt-table__body data-table__body">
-              {allAttempts.map((attempt) => (
-                <div key={attempt.id} className="attempt-table__row data-table__row">
+            <SortableRows
+              initialKey="date"
+              headClass="attempt-table__head data-table__head"
+              bodyClass="tp-scroll attempt-table__body data-table__body"
+              columns={[{ label: "Person", key: "person" }, { label: "Course", key: "course" }, { label: "Score", key: "score" }, { label: "Result", key: "result" }, { label: "Questions", key: "questions" }, { label: "Date", key: "date" }, { label: "" }]}
+              empty={<div className="admin-insight-empty">No completed attempts yet.</div>}
+              rows={allAttempts.map((attempt) => ({
+                key: attempt.id,
+                className: "attempt-table__row data-table__row",
+                values: {
+                  person: personById.has(attempt.user_id) ? displayName(personById.get(attempt.user_id)) : "",
+                  course: attempt.courses?.title || "",
+                  score: attempt.score ?? null,
+                  result: attempt.passed ? 1 : 0,
+                  questions: questionsByAttempt.get(attempt.id) || 0,
+                  date: Date.parse(attempt.submitted_at || "") || null,
+                  __tie: attempt.submitted_at || "",
+                },
+                cells: (
+                <>
                   <div className="cell-main"><Link className="profile-link" href={routes.profile(attempt.user_id)}>{personById.has(attempt.user_id) ? displayName(personById.get(attempt.user_id)) : "Team member"}</Link></div>
                   <div className="attempt-table__course cell-meta"><span className="attempt-table__title">{attempt.courses?.title}</span>{!requiredIds.has(attempt.id) && <small className="attempt-optional"> · optional</small>}</div>
                   <div className="tp-mono cell-meta" data-label="Score">{attempt.score}%</div>
@@ -140,10 +155,10 @@ export default async function InsightsPage() {
                   <div className="tp-mono cell-hide">{questionsByAttempt.get(attempt.id) || 0}</div>
                   <div className="attempt-table__date cell-meta"><LocalDate value={attempt.submitted_at} /></div>
                   <div className="cell-action"><Link href={routes.attempt(attempt.user_id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>
-                </div>
-              ))}
-              {allAttempts.length === 0 && <div className="admin-insight-empty">No completed attempts yet.</div>}
-            </div>
+                </>
+                ),
+              }))}
+            />
           </div>
         </section>
       </main>

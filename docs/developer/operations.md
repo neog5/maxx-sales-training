@@ -53,6 +53,24 @@ No emails are sent until `resend_api_key` is set. To check what Resend said abou
 select status_code, content from net._http_response order by created desc limit 10;
 ```
 
+### Sending from a maxxortho.com address
+
+To send as `Maxx Ortho Sales Training <sales-training-alerts@maxxortho.com>` instead of the portal domain:
+
+1. Resend → **Domains** → **Add domain**: `maxxortho.com`, same region as the other domain.
+2. Resend lists DNS records (an MX and an SPF TXT record on `send.maxxortho.com`, and a DKIM TXT record on `resend._domainkey.maxxortho.com`). Whoever manages the `maxxortho.com` DNS (IT, or the registrar's panel) adds them exactly as shown. They don't touch the company's existing email.
+3. Back in Resend, press **Verify**. DNS can take from minutes to a few hours; the domain shows **Verified** when it's ready.
+4. In the Supabase SQL Editor of each project that should use it:
+
+   ```sql
+   select vault.update_secret((select id from vault.secrets where name = 'alert_from_email'),
+     'Maxx Ortho Sales Training <sales-training-alerts@maxxortho.com>');
+   ```
+
+5. Send yourself an invite (People → Invite) and check it arrives and isn't in spam.
+
+The mailbox `sales-training-alerts@` doesn't need to exist to send, but replies to it go nowhere unless IT creates it (or set a reply-to later).
+
 ## Sign-in emails (SMTP)
 
 Supabase Auth sends the sign-up confirmation and forgot-password emails itself, separately from the admin alerts above. Its built-in sender only delivers to members of the Supabase organisation and only a few emails an hour, so every project that real people use needs its own SMTP server. Use Resend.

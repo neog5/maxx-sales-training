@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import LocalDate from "@/components/LocalDate";
 import PersonIdentity from "@/components/PersonIdentity";
 import SearchField from "@/components/SearchField";
+import { SortHeader } from "@/components/SortableTable";
 import { ATTENTION_LABELS, ATTENTION_STATUSES } from "@/lib/attempt-stats";
 import { byName } from "@/lib/people";
 import { ROLE_LABELS, VISIBLE_ROLES, visibleRole } from "@/lib/roles";
@@ -23,16 +24,6 @@ const SORTS = {
 
 const SORT_CHOICES = [["attention", "Training status"], ["name", "Name"], ["score", "Performance"], ["recent", "Last active"], ["attempts", "Attempts"], ["role", "Role"]];
 
-function SortHeader({ label, sortKey, sort, onSort }) {
-  const active = sort.key === sortKey;
-  return (
-    <div aria-sort={active ? (sort.reversed ? "descending" : "ascending") : undefined}>
-      <button type="button" className={`sort-header${active ? " is-active" : ""}`} onClick={() => onSort(sortKey)} title={`Sort by ${label.toLowerCase()}`}>
-        {label}<span aria-hidden="true">{active ? (sort.reversed ? " ↑" : " ↓") : ""}</span>
-      </button>
-    </div>
-  );
-}
 
 // `people` includes archived people; they show only under the "Archived" status filter.
 // `invites` is the list of unused invites.

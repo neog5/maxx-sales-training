@@ -32,3 +32,16 @@ phone review of 1 Dec 2026.
 - Swipes must not fight the pinch zoom: only change slides when the slide isn't zoomed in.
 - Respect `prefers-reduced-motion` for the slide transition.
 - Test on a real iPhone (Safari) and Android (Chrome), upright and sideways.
+
+## Move AI question suggestions off OpenRouter
+
+**Why.** GitHub issue #7. A direct Claude or Gemini integration could be cheaper or more reliable,
+and it would let suggestions work from videos (transcripts). Decided on 2 Dec 2026 to keep
+OpenRouter for the launch, with a paid OpenRouter API key on production.
+
+**What it should do.** Same suggestion flow as today (pick a PDF, choose how many reading and
+assessment questions, review, add). Only the provider behind
+`app/api/admin/question-suggestions/route.js` and `lib/question-suggestions.js` changes.
+
+**Notes for building it.** Keep the strict JSON checks and the one repair retry. Re-check the PDF
+size limits for the new provider, and keep PDFs passed by signed URL so the Worker never downloads them.

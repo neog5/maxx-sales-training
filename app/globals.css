@@ -228,6 +228,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .course-card__actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-top: auto; padding-top: 18px; }
 .course-card__action { flex: 1 1 auto; gap: 8px; min-height: 48px; font-size: 17px; text-decoration: none; white-space: nowrap; }
 .course-card__reread { font-size: 16px; }
+.course-card__locked { margin: 14px 0 0; color: var(--danger); font-size: 15px; font-weight: 600; }
 
 /* Metrics and attempt tables (insights) */
 .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 30px; }

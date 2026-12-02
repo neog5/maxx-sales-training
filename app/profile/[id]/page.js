@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SortableRows from "@/components/SortableTable";
 import LocalDate from "@/components/LocalDate";
 import QuestionPerformance from "@/components/QuestionPerformance";
 import StatusBadge from "@/components/StatusBadge";
@@ -194,14 +195,27 @@ export default async function ProfilePage({ params }) {
             </div>
           </div>
           <div className="tp-card profile-history data-table">
-            <div className="profile-attempt-table__head data-table__head">
-              <div>Course</div><div>Score</div><div>Result</div><div>Mandatory</div><div>Date</div><div></div>
-            </div>
-            <div className="tp-scroll profile-history__scroll data-table__body">
-              {attempts.map((attempt) => {
+            <SortableRows
+              initialKey="date"
+              headClass="profile-attempt-table__head data-table__head"
+              bodyClass="tp-scroll profile-history__scroll data-table__body"
+              columns={[{ label: "Course", key: "course" }, { label: "Score", key: "score" }, { label: "Result", key: "result" }, { label: "Mandatory", key: "mandatory" }, { label: "Date", key: "date" }, { label: "" }]}
+              empty={<div className="admin-insight-empty">No assessments taken yet.</div>}
+              rows={attempts.map((attempt) => {
                 const summary = summarizeAnswers(questionsByAttempt.get(attempt.id) || []);
-                return (
-                  <div key={attempt.id} className="profile-attempt-table__row data-table__row">
+                return {
+                  key: attempt.id,
+                  className: "profile-attempt-table__row data-table__row",
+                  values: {
+                    course: attempt.courses?.title || "",
+                    score: attempt.score ?? null,
+                    result: attempt.passed ? 1 : 0,
+                    mandatory: summary.mandatoryCount ? summary.mandatoryCorrectCount / summary.mandatoryCount : null,
+                    date: Date.parse(attempt.submitted_at || "") || null,
+                    __tie: attempt.submitted_at || "",
+                  },
+                  cells: (
+                  <>
                     <div className="cell-main">
                       <strong>{attempt.courses?.title || "Course"}</strong>
                       <small>{summary.total} {summary.total === 1 ? "question" : "questions"}{!requiredCourseIds.has(attempt.course_id) && " · optional course"}</small>
@@ -213,11 +227,11 @@ export default async function ProfilePage({ params }) {
                     </div>
                     <div className="profile-attempt-date cell-meta"><LocalDate value={attempt.submitted_at} /></div>
                     <div className="cell-action"><Link href={routes.attempt(person.id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>
-                  </div>
-                );
+                  </>
+                  ),
+                };
               })}
-              {!hasAttempts && <div className="admin-insight-empty">No assessments taken yet.</div>}
-            </div>
+            />
           </div>
         </section>
       </main>

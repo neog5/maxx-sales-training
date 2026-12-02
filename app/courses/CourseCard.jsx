@@ -11,8 +11,9 @@ function coverTone({ complete, attempted, enrolled }) {
 }
 import { routes } from "@/lib/routes";
 
-function statusLabel({ complete, attempted, enrolled }) {
+function statusLabel({ complete, attempted, enrolled, locked }) {
   if (complete) return "Completed";
+  if (locked) return "Locked · ask your admin";
   if (attempted) return "Not passed yet";
   if (enrolled) return "In progress";
   return "Not started";
@@ -88,8 +89,9 @@ function CourseRow({ course, tone, status, action, materialDone, reviewHref }) {
   );
 }
 
-function CourseBadge({ complete, attempted, enrolled }) {
+function CourseBadge({ complete, attempted, enrolled, locked }) {
   if (complete) return <StatusBadge tone="success">Completed</StatusBadge>;
+  if (locked) return <StatusBadge tone="danger">Locked</StatusBadge>;
   if (attempted) return <StatusBadge tone="danger">Not passed yet</StatusBadge>;
   if (enrolled) return <StatusBadge tone="accent">In progress</StatusBadge>;
   return <StatusBadge>Not started</StatusBadge>;
@@ -107,22 +109,26 @@ function Step({ number, title, state }) {
 }
 
 // The one thing to do next on this course, as a button.
-function nextAction({ course, enrolled, readingComplete, complete, attempted, certificateId }) {
+function nextAction({ course, enrolled, readingComplete, complete, attempted, certificateId, locked }) {
   if (complete) return certificateId ? { href: routes.certificate(certificateId), label: "View certificate" } : null;
   if (!enrolled) return { href: routes.read(course.id), label: "Start course" };
+  // Out of attempts: the material stays open, the assessment waits for an admin.
+  if (locked) return { href: routes.read(course.id), label: "Review course material" };
   if (!course.view_only && readingComplete) return { href: routes.quiz(course.id), label: attempted ? "Retake assessment" : "Take assessment" };
   return { href: routes.read(course.id), label: "Continue course" };
 }
 
 // A course tile on the courses page. `history` is this person's completed attempts, newest first.
-export default function CourseCard({ course, enrolled, readingComplete, history, certificateId }) {
+// `locked`: they've used every attempt and need an admin to approve more.
+export default function CourseCard({ course, enrolled, readingComplete, history, certificateId, locked = false }) {
   const viewOnly = course.view_only;
   const lastPass = history.find((attempt) => attempt.passed);
   // A course with no assessment issues the certificate once its material is finished.
   const complete = viewOnly ? Boolean(certificateId) : Boolean(lastPass);
   const attempted = history.length > 0 && !viewOnly && !complete;
   const readingDone = readingComplete || complete;
-  const action = nextAction({ course, enrolled, readingComplete: readingDone, complete, attempted, certificateId });
+  const isLocked = locked && !complete && !viewOnly;
+  const action = nextAction({ course, enrolled, readingComplete: readingDone, complete, attempted, certificateId, locked: isLocked });
 
   const steps = viewOnly
     ? [{ title: "Go through the course material", done: readingDone }]
@@ -136,7 +142,7 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
     <CourseRow
       course={course}
       tone={tone}
-      status={statusLabel({ complete, attempted, enrolled })}
+      status={statusLabel({ complete, attempted, enrolled, locked: isLocked })}
       action={action}
       materialDone={readingDone}
       reviewHref={routes.read(course.id)}
@@ -158,7 +164,7 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
           )}
       </div>
       <div className="course-card__meta">
-        <CourseBadge complete={complete} attempted={attempted} enrolled={enrolled} />
+        <CourseBadge complete={complete} attempted={attempted} enrolled={enrolled} locked={isLocked} />
         {viewOnly && <span className="course-card__kind">No assessment</span>}
       </div>
       {course.description && <p className="course-card__description">{course.description}</p>}
@@ -172,13 +178,14 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
 
       {/* Once the material is done the main button moves on (assessment or certificate), so a second
           button keeps the material one click away. The two buttons share the row equally. */}
+      {isLocked && <p className="course-card__locked">Out of attempts. Ask your admin for more.</p>}
       <div className="course-card__actions">
         {action && (
           <Link href={action.href} className={`tp-btn ${complete ? "tp-btn-ghost" : "tp-btn-primary"} course-card__action`}>
             {action.label} <span aria-hidden="true">→</span>
           </Link>
         )}
-        {readingDone && action?.href !== routes.read(course.id) && (
+        {readingDone && !isLocked && action?.href !== routes.read(course.id) && (
           <Link href={routes.read(course.id)} className="tp-btn tp-btn-ghost course-card__action course-card__reread">Review course material</Link>
         )}
       </div>

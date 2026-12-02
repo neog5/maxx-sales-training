@@ -55,7 +55,7 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 
 ### Phase 0 · Decisions and content (before any production setup)
 
-1. **Close the open decisions.** Go through the security open points in [Security](security.md#still-open) and decide which must be fixed before launch. Also decide whether to move AI suggestions off OpenRouter first (GitHub issue #7). *Owner: product owner.*
+1. **Close the open decisions.** Go through the security open points in [Security](security.md#still-open) and decide which must be fixed before launch. AI suggestions stay on OpenRouter for the launch (decided 2 Dec 2026); moving provider is a [post-launch feature](../post-launch-features.md). *Owner: product owner.*
 2. **Certificate template.** Swap in the final template if it's changing, then check that a very long name and a long course title still fit ([Changing the certificate template](operations.md#changing-the-certificate-template)). *Owner: product owner, then developer.*
 3. **Course content.** Every course from the old WordPress site goes to production. That means the 7 quiz courses already imported to dev, plus the view-only courses still waiting for their Google Slides PDFs, plus the 11 courses without quizzes. Collect every missing PDF and decide how the no-quiz courses are set up (No assessment, or questions added). See [wordpress-import.md](../wordpress-import.md). *Owner: product owner.*
 4. **Docs refresh.** Bring the developer docs and user guides up to date with the late-November changes (the list is in the pre-launch review notes). *Owner: developer.*
@@ -69,13 +69,13 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 9. Storage → Settings: raise the global upload limit to **2 GB** (needs the Owner or Administrator role), or video uploads fail.
 10. Authentication → URL Configuration: Site URL `https://training.maxxorthoportal.com`. Add `https://training.maxxorthoportal.com/reset-password` to Redirect URLs.
 11. Set up [sign-in emails (SMTP)](operations.md#sign-in-emails-smtp). Without it, confirmation and forgot-password emails don't reach anyone outside the Supabase organisation.
-12. Set up [admin email alerts](operations.md#admin-email-alerts) in Vault: `resend_api_key`, `portal_url` = `https://training.maxxorthoportal.com`, and `alert_from_email` = `Maxx Ortho Sales Training <alerts@maxxorthoportal.com>`. Leave out `alert_subject_prefix`, so there's no `[DEV]` prefix. To send from `sales-training-alerts@maxxortho.com` instead, IT must first verify `maxxortho.com` in Resend (DNS records).
+12. Set up [admin email alerts](operations.md#admin-email-alerts) in Vault: `resend_api_key`, `portal_url` = `https://training.maxxorthoportal.com`, and `alert_from_email` = `Maxx Ortho Sales Training <alerts@maxxorthoportal.com>`. Leave out `alert_subject_prefix`, so there's no `[DEV]` prefix. To send from `sales-training-alerts@maxxortho.com` instead, first verify `maxxortho.com` in Resend: see [Sending from a maxxortho.com address](operations.md#sending-from-a-maxxorthocom-address).
 
 ### Phase 2 · Production Worker (Cloudflare)
 
 13. Create a Worker named exactly `maxx-sales-training` from this repo. Branch `main`, build command `npx opennextjs-cloudflare build`, deploy command `npx opennextjs-cloudflare deploy`. Don't connect it until step 19, so nothing deploys early.
 14. Build variables: the production `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Do **not** set `NEXT_PUBLIC_APP_ENV`, so there's no DEV banner.
-15. Runtime secret `OPENROUTER_API_KEY` (or the new provider's key if issue #7 was done first).
+15. Runtime secret `OPENROUTER_API_KEY`: a **paid** OpenRouter key for production, not the dev one.
 
 ### Phase 3 · People and content in production
 

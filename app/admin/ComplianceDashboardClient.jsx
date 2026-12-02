@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import PersonIdentity from "@/components/PersonIdentity";
 import SearchField from "@/components/SearchField";
+import { SortHeader, compareValues, useSortState } from "@/components/SortableTable";
 import { COMPLIANCE_LABELS, COMPLIANCE_STATUSES, complianceCsv } from "@/lib/compliance";
 import { localDateStamp } from "@/lib/format";
 import { byName } from "@/lib/people";
@@ -36,15 +37,25 @@ export default function ComplianceDashboardClient({ rows, groupSummaries, course
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(initialGroup);
   const [status, setStatus] = useState(initialStatus);
+  const { sort, sortBy } = useSortState("status");
 
+  // Column sorts; the status column keeps today's order (not compliant first).
+  const SORTS = useMemo(() => ({
+    status: byStatusThenName,
+    name: byName,
+    groups: (a, b) => compareValues(trainingGroupsOf(a).join(", "), trainingGroupsOf(b).join(", ")),
+    completed: (a, b) => compareValues(a.assignedCount ? a.completedCount / a.assignedCount : null, b.assignedCount ? b.completedCount / b.assignedCount : null),
+  // trainingGroupsOf only reads the group names, which come from props.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [groupSummaries]);
   const inGroup = useMemo(() => (group === "all" ? rows : rows.filter((row) => row.groupIds.includes(group))), [rows, group]);
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return inGroup
       .filter((row) => (status === "all" || row.status === status)
         && (!normalizedQuery || `${row.full_name || ""} ${row.email || ""}`.toLocaleLowerCase().includes(normalizedQuery)))
-      .sort(byStatusThenName);
-  }, [inGroup, query, status]);
+      .sort((a, b) => (sort.reversed ? -1 : 1) * (SORTS[sort.key](a, b) || byName(a, b)));
+  }, [inGroup, query, status, sort, SORTS]);
 
   const counts = Object.fromEntries(COMPLIANCE_STATUSES.map((value) => [value, inGroup.filter((row) => row.status === value).length]));
   const everyoneCompliant = rows.filter((row) => row.status === "compliant").length;
@@ -95,7 +106,10 @@ export default function ComplianceDashboardClient({ rows, groupSummaries, course
 
       <section className="tp-card compliance-table data-table">
         <div className="compliance-table__head data-table__head">
-          <div>Person</div><div>Training groups</div><div>Completed</div><div>Status</div>
+          <SortHeader label="Person" sortKey="name" sort={sort} onSort={sortBy} />
+          <SortHeader label="Training groups" sortKey="groups" sort={sort} onSort={sortBy} />
+          <SortHeader label="Completed" sortKey="completed" sort={sort} onSort={sortBy} />
+          <SortHeader label="Status" sortKey="status" sort={sort} onSort={sortBy} />
         </div>
         <div className="tp-scroll compliance-table__body data-table__body">
           {filtered.map((row) => (
