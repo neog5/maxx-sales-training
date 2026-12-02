@@ -112,8 +112,22 @@ test("new sign-ups become learners and get their email on the profile", { skip }
   assert.match(rows[0].email, /@test\.invalid$/);
 });
 
+test("people can't edit their own profile; admin edits to names are logged", { skip }, async () => {
+  // The name is copied onto certificates, so a learner mustn't rename themselves.
+  for (const column of ["full_name", "email", "region"]) {
+    assert.equal((await as(users.learner, `update public.profiles set ${column} = 'Changed' where id = $1`, [users.learner])).count, 0);
+  }
+  assert.equal((await asOwner("select full_name from public.profiles where id = $1", [users.learner])).rows[0].full_name, "Test learner");
+
+  assert.equal((await as(users.admin, "update public.profiles set full_name = 'Renamed Learner' where id = $1", [users.learner])).count, 1);
+  const audit = await as(users.admin, "select action, actor_id, details from public.audit_log where entity_id = $1 order by id desc limit 1", [users.learner]);
+  assert.deepEqual(audit.rows[0], { action: "profile.update", actor_id: users.admin, details: { full_name: { from: "Test learner", to: "Renamed Learner" } } });
+  await asOwner("update public.profiles set full_name = 'Test learner' where id = $1", [users.learner]);
+});
+
 test("roles: only admins change roles, only super admins grant super admin", { skip }, async () => {
-  assert.match((await as(users.learner, "update public.profiles set role = 'admin' where id = $1", [users.learner])).error, /Only an admin/);
+  // Learners have no update rule on profiles (021), so this changes nothing.
+  assert.equal((await as(users.learner, "update public.profiles set role = 'admin' where id = $1", [users.learner])).count, 0);
   assert.match((await as(users.admin, "update public.profiles set role = 'super_admin' where id = $1", [users.other])).error, /super admin/);
   assert.match((await as(users.admin, "update public.profiles set role = 'manager' where id = $1", [users.other])).error, /profiles_role_check/);
   assert.equal((await as(users.admin, "update public.profiles set role = 'admin' where id = $1 returning role", [users.other])).rows[0].role, "admin");
@@ -383,7 +397,7 @@ test("archived people lose all access, keep their records, and can be restored",
   await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2)", [course, users.other]);
   const archive = (actor, target, value = "now()") => as(actor, `update public.profiles set archived_at = ${value} where id = $1 returning archived_at, archived_by`, [target]);
 
-  assert.match((await archive(users.learner, users.learner)).error, /Only an admin/);
+  assert.equal((await archive(users.learner, users.learner)).count, 0);
   assert.match((await archive(users.admin, users.admin)).error, /cannot archive yourself/);
   assert.match((await archive(users.admin, users.superAdmin)).error, /Only a super admin/);
 

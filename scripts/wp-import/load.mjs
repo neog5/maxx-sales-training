@@ -5,8 +5,8 @@
 //   node scripts/wp-import/load.mjs <env file> --apply --only KNEE-ANATOMY
 //
 // The env file needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (Supabase →
-// Project Settings → API). Courses are created hidden from learners; make each one visible
-// from its admin page after checking it.
+// Project Settings → API). Courses are created hidden (given to nobody); give each one to
+// training groups or people from its admin page after checking it.
 //
 // Safe to rerun: courses are matched by code, decks by title and questions by text, and
 // anything that already exists is left alone. Courses whose decks aren't all downloaded
@@ -51,7 +51,6 @@ for (const course of courses) {
       pass_threshold: course.pass_threshold,
       read_seconds: course.read_seconds,
       view_only: course.view_only,
-      is_active: false,
     }).select("id").single());
   }
   const courseId = existing?.id;
