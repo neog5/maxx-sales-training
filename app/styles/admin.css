@@ -1,0 +1,150 @@
+/* Admin pages. */
+
+/* Admin tabs */
+.admin-tabs__tab { color: var(--faint); text-decoration: none; }
+
+/* Form labels and checkbox rows */
+.form-label { margin-bottom: 6px; }
+.form-section-label { margin-bottom: 14px; }
+.form-section-label--tight { margin-bottom: 4px; }
+.form-hint { margin-top: 6px; color: var(--faint); font-size: 13px; }
+.form-error { margin-top: 6px; color: var(--danger); font-size: 14px; }
+.form-file-list { margin: 8px 0 0; padding-left: 18px; color: var(--dim); font-size: 14px; }
+.check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 15px; }
+.check-row--last { margin-bottom: 18px; }
+.form-notice { margin: 12px 0 0; }
+
+/* Insights */
+.metric-value--accent { color: var(--accent); }
+.attempt-table { overflow: hidden; }
+.attempt-table__body { max-height: 440px; overflow-y: auto; }
+.attempt-table__course { color: var(--dim); }
+.attempt-table__date { color: var(--faint); font-size: 14px; }
+
+/* Training groups */
+.groups-list__empty { padding: 14px; }
+
+/* Course reading decks */
+.course-decks { margin-top: 18px; }
+.course-decks__list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.course-decks__row { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 10px; background: var(--card); }
+.course-decks__row > .tp-input { flex: 1 1 auto; min-width: 0; }
+.course-decks__list.is-dragging .course-decks__row { transition: transform .15s ease; }
+.course-decks__list.is-dragging .course-decks__row.is-dragged { position: relative; z-index: 2; transition: none; box-shadow: 0 10px 28px rgba(17,35,69,.2); }
+.course-decks__handle { flex: 0 0 auto; width: 28px; height: 36px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--faint); font-size: 18px; cursor: grab; touch-action: none; }
+.course-decks__handle:hover:not(:disabled), .course-decks__handle:focus-visible { background: var(--surface2); color: var(--text); }
+.course-decks__list.is-dragging, .course-decks__list.is-dragging .course-decks__handle { cursor: grabbing; user-select: none; }
+.course-decks__remove { flex: 0 0 auto; }
+.course-decks__row .course-decks__meta { flex: 0 0 180px; overflow: hidden; text-overflow: ellipsis; }
+.course-decks__time { flex: 0 0 96px; display: inline-flex; align-items: center; gap: 4px; color: var(--faint); font-size: 13px; }
+.course-decks__time .tp-input { width: 64px; padding: 6px 6px; text-align: right; font-size: 14px; }
+.course-decks__number { flex: 0 0 auto; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--accent-dim); color: var(--accent); font: 600 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
+.course-decks__meta { color: var(--faint); font-size: 13px; white-space: nowrap; }
+.course-decks__upload { cursor: pointer; }
+.course-decks__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.course-decks__progress { flex: 1 1 160px; height: 8px; border-radius: 999px; background: var(--accent-dim); overflow: hidden; }
+.course-decks__progress span { display: block; height: 100%; background: var(--accent); transition: width .2s ease; }
+/* Phones: the name gets the whole first line; details and buttons go on the second. */
+@media (max-width: 700px) {
+  .course-decks__row { flex-wrap: wrap; row-gap: 6px; }
+  .course-decks__row::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+  .course-decks__row > .tp-input { flex-basis: 0; }
+  .course-decks__meta, .course-decks__time, .course-decks__open { order: 2; }
+  .course-decks__row .course-decks__meta { flex: 1 1 0; min-width: 0; padding-left: 4px; overflow: visible; white-space: normal; line-height: 1.35; }
+  .course-decks__row .course-decks__time { flex: 0 0 auto; }
+  .course-decks__row .course-decks__time .tp-input { width: 52px; }
+  .course-decks__row > span:empty { display: none; }
+}
+
+/* Question bank */
+.question-editor__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.question-editor__row--single { grid-template-columns: 1fr; }
+.question-editor__row--deck { grid-template-columns: 2fr 1fr; }
+.question-editor__field { margin-bottom: 12px; }
+.question-editor__field--last { margin-bottom: 16px; }
+.question-editor__image-hint { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; color: var(--faint); font-size: 13px; }
+.question-editor__options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.question-editor__option { display: flex; align-items: center; gap: 8px; }
+.question-editor__add-option { margin-bottom: 12px; }
+.question-editor__actions { display: flex; gap: 8px; }
+.correct-toggle { width: 18px; height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0; border: 1.5px solid var(--border); border-radius: 50%; background: transparent; cursor: pointer; }
+.correct-toggle.is-correct { border-color: var(--accent); }
+.correct-toggle.is-correct::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.tp-btn.tp-btn--compact { padding: 6px 10px; }
+.tp-btn.tp-btn--small { padding: 6px 12px; }
+.question-item__body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.question-item__badges { display: flex; gap: 8px; margin-bottom: 6px; }
+.question-item__text { font-size: 15.5px; }
+.question-item__actions { display: flex; flex-shrink: 0; gap: 6px; }
+.question-list__empty { padding: 20px; color: var(--faint); font-size: 15px; }
+@media (max-width: 760px) {
+  .question-item__actions { width: auto; justify-content: flex-end; }
+  .question-item__actions .tp-btn { flex: 0 0 auto; min-height: 32px; padding: 5px 12px; font-size: 13px; }
+}
+
+/* Dial (components/Dial.jsx; size-dependent values stay inline) */
+.dial { position: relative; }
+.dial__svg { position: absolute; inset: 0; }
+.dial__progress { transition: stroke-dashoffset .4s ease; }
+.dial__label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dial__value { font-weight: 600; color: var(--text); }
+.dial__sub { margin-top: 2px; color: var(--faint); font-size: 13px; }
+
+/* People: invites and archiving */
+.invite-panel { padding: 16px 18px; margin-bottom: 14px; }
+.invite-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.invite-panel__head span { color: var(--faint); font-size: 14px; }
+.invite-panel__form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; align-items: end; gap: 12px; margin: 16px 0 12px; }
+.invite-panel__form label { display: grid; gap: 6px; }
+.invite-panel__form textarea { resize: vertical; }
+.invite-panel__form .invite-panel__email { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.invite-panel__email input { width: 17px; height: 17px; accent-color: var(--accent-strong); }
+.invite-panel__list small { display: block; color: var(--faint); font-size: 13px; }
+.profile-summary__actions { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.archive-editor .notice { margin: 8px 0 0; }
+@media (max-width: 760px) {
+  .invite-panel__head { align-items: stretch; flex-direction: column; }
+  .invite-panel__form { grid-template-columns: 1fr; }
+  .profile-summary__actions { justify-content: flex-start; }
+}
+
+/* Who can see a course (CourseAccessChoice, CourseAccessPanel) */
+.access-fieldset { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+/* Who can see a course: a segmented control and one line about the selected choice. */
+.access-choice { margin: 6px 0 4px; }
+.access-choice__hint { margin: 6px 2px 0; color: var(--dim); font-size: 13.5px; }
+.access-everyone { margin: 10px 0 6px; }
+.access-earlier { margin-top: 10px; }
+.access-earlier summary { display: flex; align-items: center; gap: 6px; padding: 4px 0; color: var(--accent-strong); cursor: pointer; font-size: 14px; font-weight: 700; list-style: none; }
+.access-earlier summary::-webkit-details-marker { display: none; }
+.access-earlier summary::after { content: "›"; font-size: 18px; transition: transform .15s; }
+.access-earlier[open] summary::after { transform: rotate(90deg); }
+.access-required { width: auto; padding: 4px 28px 4px 9px; font-size: 13px; }
+.access-rows { margin-bottom: 8px; }
+.member-list__row > .access-row__actions { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.access-row__actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+/* "· optional" sits after the course name, so the Passed / Not passed badges line up. */
+.attempt-optional { color: var(--faint); font-size: 12.5px; }
+.profile-stats-label { margin: 28px 0 10px; }
+.profile-summary__email { text-transform: none; }
+
+/* Access and member lists: one line per row, name first, then a small Required/Optional menu
+   and a × to remove. */
+.member-list__row > span:first-child { flex: 1 1 auto; }
+.member-list__row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.access-required { width: auto; min-height: 32px; padding: 4px 26px 4px 10px; font-size: 13px; }
+.member-list__remove { width: 32px; min-height: 32px; padding: 0; font-size: 17px; line-height: 1; }
+
+/* Course material: Save changes / Discard, shown only while a title or time is edited. */
+.course-decks__save { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.course-decks__saved { color: var(--success); font-size: 14px; font-weight: 700; }
+
+/* Insights attempt log on phones: two lines. Name and result, then the course (cut short if
+   long) with score and date on the right. "Score" is left out; "· optional" stays after the course name. */
+@media (max-width: 760px) {
+  .attempt-table__row > .attempt-table__course { display: flex; flex: 1 1 0; }
+  .attempt-table__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .attempt-table__course .attempt-optional { flex: none; white-space: pre; }
+  .attempt-table__row > .cell-meta[data-label="Score"]::before { content: none; }
+  .attempt-table__row > .attempt-table__date { color: var(--faint); font-size: 13px; }
+}

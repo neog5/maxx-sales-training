@@ -10,8 +10,13 @@ out/
 # Logs and local tooling
 *.log
 .DS_Store
-.vercel/
 coverage/
 
 # Generated PDF QA files
 tmp/
+
+# Cloudflare / OpenNext
+.open-next/
+.wrangler/
+.dev.vars*
+!.dev.vars.example

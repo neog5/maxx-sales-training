@@ -1,204 +1,365 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import BackToCourses from "@/components/BackToCourses";
+import BigTick from "@/components/BigTick";
+import { shuffleOptions } from "@/lib/assessment";
+import { formatMinutes, plural } from "@/lib/format";
+import { isVideo } from "@/lib/course-materials";
+import { startReading } from "@/lib/queries";
+import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
-import Skeleton from "@/components/Skeleton";
+import CheckpointCard from "./CheckpointCard";
 import PdfReader from "./PdfReader";
+import Link from "next/link";
+import ReadingProgressCard from "./ReadingProgressCard";
+import VideoReader from "./VideoReader";
+import Arrow from "@/components/Arrow";
 
-function shuffleOptions(question) {
-  const shuffled = question.options.map((text, originalIndex) => ({ text, originalIndex }));
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
-  }
-  return { ...question, shuffled };
-}
+// What the learner has to do, shown above the reader.
 
-export default function ReadingGateClient({ course, userId }) {
-  const supabase = createClient();
+// The database picks the checkpoint questions, checks each answer and decides when the reading
+// is finished (migrations 011, 014 and 018), so the browser never sees the correct answers.
+// Materials are PDF decks and videos. Videos have no checkpoints and no minimum time: each
+// one counts as soon as it's opened (the database records it, so a reload keeps it).
+// Each PDF deck has its own minimum reading time (the deck's read_seconds, or the course's
+// read_seconds when the deck has none: migration 019), counted while that deck
+// is open. The clock keeps running while a reading question is waiting for an answer.
+// `review` is set once the learner has finished the material: the page is then for looking
+// back at it, with no new session, timer or questions.
+export default function ReadingGateClient({ course, materials, review = false, certificateId = null }) {
+  const [supabase] = useState(createClient);
   const router = useRouter();
-  const [elapsed, setElapsed] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const startedRef = useRef(false);
+  const sectionRef = useRef(null);
+  // Seconds spent on each PDF deck, by material id.
+  const [deckSeconds, setDeckSeconds] = useState({});
   const [sessionId, setSessionId] = useState(null);
   const [readingQuestions, setReadingQuestions] = useState([]);
-  const [questionsLoading, setQuestionsLoading] = useState(true);
+  const [questionsLoading, setQuestionsLoading] = useState(!review);
   const [answeredIds, setAnsweredIds] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [activeQuestion, setActiveQuestion] = useState(null);
+  // Furthest page reached in the open deck; checkpoints open when the reader gets to them.
+  const [furthestPage, setFurthestPage] = useState(1);
+  const [deckIndex, setDeckIndex] = useState(0);
+  const [openedDecks, setOpenedDecks] = useState([0]);
+  // Ids of the videos opened, as recorded by the database.
+  const [openedVideos, setOpenedVideos] = useState([]);
   const [selectedAnswer, setSelectedAnswer] = useState(undefined);
-  const [answerChecked, setAnswerChecked] = useState(false);
+  // The database's verdict on the selected answer: { correct, explanation }, or null.
+  const [feedback, setFeedback] = useState(null);
+  const [checking, setChecking] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [progressError, setProgressError] = useState("");
+  // Saving can be retried, unlike failing to load the session or checkpoints.
+  const [saveError, setSaveError] = useState("");
+  const [showProgress, setShowProgress] = useState(false);
 
-  const total = course.read_seconds;
+  // Minimum seconds for a PDF deck: its own time if an admin set one, else the course's.
+  const needFor = (material) => material?.read_seconds ?? course.read_seconds;
+  const videos = materials.filter(isVideo);
+  const pdfDecks = materials.map((material, index) => ({ material, index })).filter(({ material }) => !isVideo(material));
+  const viewOnly = course.view_only;
+  const deck = materials[deckIndex];
+  const onPdf = Boolean(deck) && !isVideo(deck);
+  const multiDeck = materials.length > 1;
+  const multiPdf = pdfDecks.length > 1;
+  const timeOn = (material) => Math.min(deckSeconds[material.id] || 0, needFor(material));
+  // A deck is read once it has been opened and has had its minimum time.
+  const deckDone = (material, index) => (isVideo(material) ? openedVideos.includes(material.id) : openedDecks.includes(index) && timeOn(material) >= needFor(material));
+  const decksRead = pdfDecks.filter(({ material, index }) => openedDecks.includes(index) && timeOn(material) >= needFor(material)).length;
+  const decksLeft = pdfDecks.length - decksRead;
+  const deckTimeLeft = onPdf ? needFor(deck) - timeOn(deck) : 0;
+  const timing = !review && deckTimeLeft > 0;
+  const unopenedVideos = videos.filter((video) => !openedVideos.includes(video.id)).length;
+  const remainingQuestions = readingQuestions.length - answeredIds.length;
   const orderedQuestions = useMemo(() => [...readingQuestions].sort((a, b) => a.page_number - b.page_number), [readingQuestions]);
-  const unanswered = orderedQuestions.find((q) => !answeredIds.includes(q.id));
-  const done = elapsed >= total && answeredIds.length === readingQuestions.length;
-  const timeProgress = total ? Math.min(100, Math.round((elapsed / total) * 100)) : 100;
+  // The next checkpoint is the earliest unanswered one in the deck being read.
+  const unanswered = orderedQuestions.find((question) => question.material_id === deck?.id && !answeredIds.includes(question.id));
+  // The checkpoint stays open until answered, even if the reader scrolls back.
+  const activeQuestion = unanswered && furthestPage >= unanswered.page_number ? unanswered : null;
+  // A course with no material yet can't be finished: there's nothing to have gone through.
+  const empty = materials.length === 0;
+  const done = !empty && decksLeft === 0 && remainingQuestions === 0 && unopenedVideos === 0;
   const questionProgress = questionsLoading ? 0 : readingQuestions.length ? Math.round((answeredIds.length / readingQuestions.length) * 100) : 100;
-  const answerIsCorrect = selectedAnswer === activeQuestion?.correct_index;
 
-  useEffect(() => {
-    supabase.from("reading_sessions").select("id").eq("user_id", userId).eq("course_id", course.id).eq("checkpoint_passed", false).order("started_at", { ascending: false }).limit(1).maybeSingle().then(async ({ data, error }) => {
-      if (error) {
-        setProgressError("We couldn’t start your reading session. Refresh the page to try again.");
-        return;
-      }
-      if (data?.id) setSessionId(data.id);
-      else {
-        const { data: session, error: insertError } = await supabase.from("reading_sessions").insert({ user_id: userId, course_id: course.id }).select().single();
-        if (insertError) {
-          setProgressError("We couldn’t start your reading session. Refresh the page to try again.");
-          return;
-        }
-        setSessionId(session?.id);
-      }
-    });
-    supabase.rpc("get_reading_questions", { p_course_id: course.id, p_count: 3 }).then(({ data, error }) => {
-      if (error) setProgressError("We couldn’t load the reading checkpoints. Refresh the page to try again.");
-      setReadingQuestions((data || []).map(shuffleOptions));
-      setQuestionsLoading(false);
-    });
-  }, []);
-
-  useEffect(() => {
-    if (paused || elapsed >= total) return;
-    const timer = setInterval(() => setElapsed((value) => Math.min(value + 1, total)), 1000);
-    return () => clearInterval(timer);
-  }, [paused, elapsed, total]);
-
-  useEffect(() => {
-    if (!activeQuestion && unanswered && currentPage >= unanswered.page_number) {
-      setActiveQuestion(unanswered);
-      setSelectedAnswer(undefined);
-      setAnswerChecked(false);
-      setPaused(true);
+  // Saves that a video was opened (mark_video_watched, migration 014). A failure can be
+  // retried by refreshing the page.
+  async function recordVideoOpened(session, material) {
+    const { data, error } = await supabase.rpc("mark_video_watched", { p_session_id: session, p_material_id: material.id });
+    if (error) {
+      setSaveError("Couldn’t save that. Refresh the page.");
+      return;
     }
-  }, [activeQuestion, unanswered, currentPage]);
+    setSaveError("");
+    setOpenedVideos(data.watched_videos || []);
+  }
+
+  // The first material is open from the start, so a video there counts right away.
+  const recordFirstVideo = useEffectEvent((session, opened) => {
+    if (isVideo(materials[0]) && !opened.includes(materials[0].id)) recordVideoOpened(session, materials[0]);
+  });
+
+  // Once per mount: a ref, unlike state, survives React Strict Mode's second effect run.
+  // (start_reading reuses an open session, but two calls at once could each create one.)
+  useEffect(() => {
+    if (review || startedRef.current) return;
+    startedRef.current = true;
+    startReading(supabase, course.id)
+      .then((data) => {
+        setSessionId(data.session_id);
+        setReadingQuestions(data.questions.map((question) => shuffleOptions(question)));
+        setAnsweredIds(data.questions.filter((question) => question.answered).map((question) => question.id));
+        const opened = data.watched_videos || [];
+        setOpenedVideos(opened);
+        recordFirstVideo(data.session_id, opened);
+      })
+      .catch(() => setProgressError("Couldn’t start. Refresh the page."))
+      .finally(() => setQuestionsLoading(false));
+  }, [supabase, course.id, review]);
+
+  // Counts time on the open deck until it has had its minimum.
+  const timedDeckId = timing ? deck.id : null;
+  const timedDeckNeed = timing ? needFor(deck) : 0;
+  useEffect(() => {
+    if (!timedDeckId) return;
+    const timer = setInterval(() => setDeckSeconds((seconds) => ({ ...seconds, [timedDeckId]: Math.min((seconds[timedDeckId] || 0) + 1, timedDeckNeed) })), 1000);
+    return () => clearInterval(timer);
+  }, [timedDeckId, timedDeckNeed]);
+
+  function openDeck(index) {
+    if (index === deckIndex || activeQuestion) return;
+    setDeckIndex(index);
+    setFurthestPage(1);
+    setOpenedDecks((opened) => (opened.includes(index) ? opened : [...opened, index]));
+    if (!review && isVideo(materials[index]) && sessionId && !openedVideos.includes(materials[index].id)) recordVideoOpened(sessionId, materials[index]);
+  }
+
+  // Bring the new material's top back into view.
+  function goTo(index) {
+    openDeck(index);
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function proceed() {
     if (!sessionId || completing) return;
     setCompleting(true);
-    setProgressError("");
-    const { error } = await supabase.from("reading_sessions").update({ checkpoint_passed: true, completed_at: new Date().toISOString() }).eq("id", sessionId);
+    setSaveError("");
+    const { data, error } = await supabase.rpc("finish_reading", { p_session_id: sessionId });
     if (error) {
-      setProgressError("We couldn’t save your reading progress. Please try again.");
+      setSaveError(/minimum reading time/i.test(error.message) ? "Not enough reading time yet."
+        : /watch every video/i.test(error.message) ? "Open every video, then try again."
+        : "Couldn’t save. Try again.");
       setCompleting(false);
       return;
     }
-    router.push(`/courses/${course.id}/quiz`);
+    if (!viewOnly) {
+      router.push(routes.quiz(course.id));
+      return;
+    }
+    // The database issues the certificate when the reading of a reading-only course is finished.
+    router.push(data?.certificate_id ? routes.certificate(data.certificate_id) : routes.courses);
+    router.refresh();
   }
 
-  function continueReading() {
-    if (!answerChecked || selectedAnswer !== activeQuestion.correct_index) return;
-    setAnsweredIds((ids) => [...ids, activeQuestion.id]);
-    setActiveQuestion(null);
-    setPaused(false);
-  }
-
-  function retryQuestion() {
+  async function handleAnswerAction() {
+    if (!feedback) {
+      setChecking(true);
+      const { data, error } = await supabase.rpc("answer_reading_question", { p_session_id: sessionId, p_question_id: activeQuestion.id, p_selected_index: selectedAnswer });
+      setChecking(false);
+      if (error) {
+        setSaveError("Couldn’t check that. Try again.");
+        return;
+      }
+      setSaveError("");
+      setFeedback(data);
+      return;
+    }
+    if (feedback.correct) setAnsweredIds((ids) => [...ids, activeQuestion.id]);
     setSelectedAnswer(undefined);
-    setAnswerChecked(false);
+    setFeedback(null);
   }
 
-  function handleAnswerAction() {
-    if (!answerChecked) setAnswerChecked(true);
-    else if (answerIsCorrect) continueReading();
-    else retryQuestion();
+  function questionLocation(question) {
+    const deckNumber = materials.findIndex((material) => material.id === question.material_id) + 1;
+    return `${multiDeck ? `PDF ${deckNumber}, ` : ""}page ${question.page_number}`;
   }
+
+  const timeLeftLabel = timing ? `${formatMinutes(deckTimeLeft)} left` : "";
+
+  // What's left before the material is done, in a few words: the next thing that's missing.
+  function leftLabel() {
+    if (empty) return "No material yet";
+    if (done) return "Done ✓";
+    if (activeQuestion) return "Answer the question";
+    if (timing) return timeLeftLabel;
+    if (remainingQuestions > 0) return `${plural(remainingQuestions, "question")} left`;
+    if (decksLeft > 0) return `${plural(decksLeft, "PDF")} left`;
+    return `${plural(unopenedVideos, "video")} to open`;
+  }
+
+  // The footer button says what's left too; it becomes the way on once done.
+  function footerLabel() {
+    if (completing) return "Saving…";
+    if (done) return <>{viewOnly ? "Get certificate" : "Start assessment"} <Arrow /></>;
+    return leftLabel();
+  }
+
+  // Beside the button: only errors, or a tick once everything's done.
+  const footerMessage = progressError || saveError || (done ? "Done" : "");
+
+  const checkpointCard = (
+    <CheckpointCard
+      loading={questionsLoading}
+      questionCount={readingQuestions.length}
+      answeredCount={answeredIds.length}
+      activeQuestion={activeQuestion}
+      location={activeQuestion ? questionLocation(activeQuestion) : ""}
+      selectedAnswer={selectedAnswer}
+      feedback={feedback}
+      checking={checking}
+      onSelect={setSelectedAnswer}
+      onAction={handleAnswerAction}
+    />
+  );
+
+  // Where a finished course's review page leads: the certificate, or the assessment.
+  const reviewNext = certificateId
+    ? { href: routes.certificate(certificateId), label: "View certificate", arrow: true }
+    : !viewOnly ? { href: routes.quiz(course.id), label: "Go to assessment", arrow: true } : { href: routes.courses, label: "Back to courses" };
+
+  const progress = {
+    status: empty ? "No material yet" : done ? "Complete" : activeQuestion ? "Answer the question" : "In progress",
+    time: onPdf && needFor(deck) > 0 ? { label: multiPdf ? "Time on this PDF" : "Time", left: deckTimeLeft, percent: Math.round((timeOn(deck) / needFor(deck)) * 100) } : null,
+    questionProgress,
+    answeredCount: answeredIds.length,
+    questionCount: readingQuestions.length,
+    decks: multiPdf ? { read: decksRead, total: pdfDecks.length } : null,
+    videos: videos.length ? { opened: videos.length - unopenedVideos, total: videos.length } : null,
+  };
 
   return (
     <main className="reading-shell tp-fade-in">
-      <Link href="/courses" className="tp-btn tp-btn-ghost back-link">← Back to courses</Link>
+      {/* Phones only (learner.css): one slim bar in place of the site header, back link and title. */}
+      <div className="reading-phonebar">
+        <Link href={routes.courses} className="reading-phonebar__back" aria-label="Back to courses"><Arrow direction="left" /></Link>
+        <span className="reading-phonebar__title">{course.title}</span>
+        {!review && (
+          <button type="button" className={`reading-phonebar__progress${done ? " is-done" : ""}`} aria-expanded={showProgress} aria-controls="reading-progress-panel"
+            aria-label={`Progress: ${leftLabel()}`} onClick={() => setShowProgress((open) => !open)}>
+            {leftLabel()}
+          </button>
+        )}
+        {/* The Progress card, which sits beside the reader on bigger screens, drops down from here on
+            phones. A tap on it closes it again; the toggle above does the same from the keyboard. */}
+        {showProgress && !review && (
+          <div id="reading-progress-panel" className="reading-phonebar__panel" role="region" aria-label="Progress" onClick={() => setShowProgress(false)}>
+            <ReadingProgressCard {...progress} />
+          </div>
+        )}
+      </div>
       <header className="reading-header">
         <div>
-          <div className="tp-label">{course.code} · Step 01</div>
+          <BackToCourses />
           <h1 className="tp-display">{course.title}</h1>
         </div>
-        <div className="reading-header__step"><span>1</span> Reading <b>→</b> <span>2</span> Assessment</div>
+        {!review && <div className="reading-header__step"><span>1</span> Course material <Arrow className="reading-header__arrow" /> <span>2</span> {viewOnly ? "Certificate" : "Assessment"}</div>}
       </header>
 
-      <div className="reading-workspace">
-        <section>
-          <div className="reader-heading">
-            <span className="tp-label">Course document</span>
-            <span style={{ fontSize: 12, color: "var(--faint)", textAlign: "right" }}>Scroll to reach each reading checkpoint</span>
-          </div>
-          <div className="tp-card" style={{ padding: 0, overflow: "hidden" }}>
-            <PdfReader url={course.pdf_url} title={course.title} onPageChange={setCurrentPage} />
+      <div className={`reading-workspace${review ? " is-review" : ""}`}>
+        <section ref={sectionRef}>
+          {/* Material tabs with Previous/Next on the same row, above the reader, so they're visible
+              without scrolling. What's left to do is in the footer, not repeated up here. */}
+          {multiDeck && (
+            <div className="deck-bar">
+              {/* Phones: a picker in place of the tabs, which get cut off there (learner.css). */}
+              <label className="deck-picker">
+                <span className="tp-sr-only">Course material</span>
+                <select value={deckIndex} disabled={Boolean(activeQuestion)} onChange={(event) => goTo(Number(event.target.value))}>
+                  {materials.map((material, index) => (
+                    <option key={material.id} value={index}>
+                      {index + 1}. {material.title}{!review && index !== deckIndex && deckDone(material, index) ? " ✓" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="deck-tabs" role="group" aria-label="Course materials">
+                {materials.map((material, index) => (
+                  <button
+                    key={material.id}
+                    type="button"
+                    aria-current={index === deckIndex ? "true" : undefined}
+                    className={index === deckIndex ? "deck-tab is-active" : "deck-tab"}
+                    disabled={Boolean(activeQuestion) && index !== deckIndex}
+                    title={activeQuestion ? "Answer the reading question first" : material.title}
+                    onClick={() => openDeck(index)}
+                  >
+                    {!review && index !== deckIndex && deckDone(material, index)
+                      ? <span className="deck-tab__number is-done" aria-label="Done">✓</span>
+                      : <span className="deck-tab__number">{index + 1}</span>}
+                    <span className="deck-tab__title">{material.title}</span>
+                  </button>
+                ))}
+              </div>
+              <nav className="deck-nav" aria-label="Move between course materials">
+                <button type="button" className="tp-btn tp-btn-ghost tp-btn--compact" disabled={deckIndex === 0 || Boolean(activeQuestion)} onClick={() => goTo(deckIndex - 1)}>
+                  <Arrow direction="left" /> <span className="deck-nav__word">Previous</span>
+                </button>
+                <span className="deck-nav__count">{deckIndex + 1} of {materials.length}</span>
+                {deckIndex < materials.length - 1
+                  ? (
+                    <button type="button" className="tp-btn tp-btn-primary tp-btn--compact deck-nav__next" disabled={Boolean(activeQuestion)} title={`Next: ${materials[deckIndex + 1].title}`} onClick={() => goTo(deckIndex + 1)}>
+                      <span className="deck-nav__word">Next</span> <Arrow />
+                    </button>
+                  )
+                  : <span className="deck-nav__last">Last one</span>}
+              </nav>
+            </div>
+          )}
+          <div className="tp-card reader-frame">
+            {isVideo(deck)
+              ? <VideoReader key={deck.id} url={deck.video_url} title={deck.title} />
+              : (
+                <PdfReader
+                  key={deck?.id || "none"}
+                  url={deck?.pdf_url}
+                  title={deck?.title || course.title}
+                  onPageChange={(page) => setFurthestPage((furthest) => Math.max(furthest, page))}
+                  fullscreenStatus={activeQuestion ? "Reading question" : timeLeftLabel}
+                  fullscreenPanel={activeQuestion ? checkpointCard : null}
+                />
+              )}
           </div>
         </section>
 
-        <aside className="reading-question-panel">
-          <div className="tp-card reading-status-card">
-            <div className="reading-status-card__heading">
-              <div>
-                <span className="tp-label">Your progress</span>
-                <strong className="tp-display">{done ? "Ready" : paused ? "Checkpoint" : "Reading"}</strong>
-              </div>
-              <span className="reading-status-card__percent">{Math.round((timeProgress + questionProgress) / 2)}%</span>
-            </div>
-            <div className="reading-progress-row">
-              <div><span>Reading time</span><b>{timeProgress}%</b></div>
-              <div className="reading-progress-track"><span style={{ width: `${timeProgress}%` }} /></div>
-            </div>
-            <div className="reading-progress-row">
-              <div><span>Checkpoints</span><b>{answeredIds.length}/{readingQuestions.length}</b></div>
-              <div className="reading-progress-track"><span style={{ width: `${questionProgress}%` }} /></div>
-            </div>
-          </div>
-          <div className="tp-card reading-question-card">
-            {questionsLoading ? (
-              <div className="reading-question-skeleton" aria-busy="true" aria-label="Loading reading questions">
-                <Skeleton style={{ width: "72%", height: 12, marginBottom: 24 }} />
-                <Skeleton style={{ width: 106, height: 21, borderRadius: 999, marginBottom: 14 }} />
-                <Skeleton style={{ width: "95%", height: 42, marginBottom: 16 }} />
-                <Skeleton style={{ width: "100%", height: 43, marginBottom: 8 }} />
-                <Skeleton style={{ width: "100%", height: 43, marginBottom: 8 }} />
-                <Skeleton style={{ width: "100%", height: 43 }} />
-                <span className="tp-sr-only" role="status">Loading reading questions…</span>
-              </div>
-            ) : <>
-            <div style={{ color: "var(--faint)", fontSize: 12, marginBottom: 12 }}>{answeredIds.length}/{readingQuestions.length} reading questions completed</div>
-            {activeQuestion ? (
-              <div className="tp-fade-in">
-                <div className="tp-badge" style={{ background: "var(--warn-dim)", color: "var(--warn)", marginBottom: 12 }}>Reading question · page {activeQuestion.page_number}</div>
-                <div style={{ fontSize: 14.5, marginBottom: 16, lineHeight: 1.5 }}>{activeQuestion.question_text}</div>
-                {activeQuestion.image_url && <img className="question-media question-media--reading" src={activeQuestion.image_url} alt="Reference for this question" />}
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {activeQuestion.shuffled.map((option) => {
-                    const isCorrect = answerChecked && option.originalIndex === activeQuestion.correct_index;
-                    const isWrong = answerChecked && selectedAnswer === option.originalIndex && !isCorrect;
-                    return <button key={option.originalIndex} className={`tp-opt ${!answerChecked && selectedAnswer === option.originalIndex ? "sel" : ""} ${isCorrect ? "is-correct" : ""} ${isWrong ? "is-wrong" : ""}`} disabled={answerChecked} onClick={() => setSelectedAnswer(option.originalIndex)} style={{ textAlign: "left" }}><span style={{ fontSize: 13.5 }}>{option.text}</span>{isCorrect && <span className="answer-mark">✓</span>}{isWrong && <span className="answer-mark">×</span>}</button>;
-                  })}
-                </div>
-                {answerChecked && <div className={selectedAnswer === activeQuestion.correct_index ? "answer-feedback is-correct" : "answer-feedback is-wrong"}>{selectedAnswer === activeQuestion.correct_index ? "Correct. " : "That answer is incorrect. "}{activeQuestion.explanation}</div>}
-                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}><button className="tp-btn tp-btn-primary" disabled={selectedAnswer === undefined} onClick={handleAnswerAction}>{answerChecked ? answerIsCorrect ? "Continue reading" : "Try again" : "Check answer"}</button></div>
-              </div>
-            ) : answeredIds.length === readingQuestions.length && readingQuestions.length > 0 ? (
-              <div className="reading-question-complete tp-fade-in"><div className="reading-question-complete__icon">✓</div><div className="tp-display">Reading questions completed</div><p>You answered all {readingQuestions.length} reading checkpoints.</p></div>
-            ) : (
-              <div className="tp-fade-in"><div className="tp-label" style={{ marginBottom: 8 }}>Reading questions</div><div style={{ fontSize: 13, lineHeight: 1.55, color: "var(--dim)" }}>{readingQuestions.length ? "Keep scrolling through the PDF. This panel will change when you reach the next question." : "No reading questions have been added for this course."}</div></div>
-            )}
-            </>}
-          </div>
-        </aside>
+        {!review && (
+          <aside className="reading-question-panel">
+            <ReadingProgressCard {...progress} />
+            {checkpointCard}
+          </aside>
+        )}
       </div>
 
+      {/* The bar only appears when there's something to do (move on) or something went wrong;
+          what's left while reading is in the Progress card. */}
+      {(review || done || completing || progressError || saveError) && (
       <div className="reading-footer">
-        <span>{progressError || (done ? "All requirements complete" : "Complete the reading requirements to unlock your assessment.")}</span>
-        <button className="tp-btn tp-btn-primary" disabled={!done || !sessionId || completing || Boolean(progressError)} onClick={proceed}>{completing ? "Saving progress…" : done ? "Start assessment →" : elapsed < total ? `Continue reading · ${total - elapsed}s left` : `Complete ${readingQuestions.length - answeredIds.length} checkpoint${readingQuestions.length - answeredIds.length === 1 ? "" : "s"}`}</button>
+        {review ? (
+          <>
+            <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> Done</span>
+            <Link href={reviewNext.href} className={`tp-btn ${certificateId ? "tp-btn-success" : "tp-btn-primary"}`}>{reviewNext.label}{reviewNext.arrow && <Arrow />}</Link>
+          </>
+        ) : (
+          <>
+            {done && !progressError && !saveError
+              ? <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> {footerMessage}</span>
+              : <span>{footerMessage}</span>}
+            <button type="button" className="tp-btn tp-btn-primary" disabled={!done || !sessionId || completing || Boolean(progressError)} onClick={proceed}>
+              {footerLabel()}
+            </button>
+          </>
+        )}
       </div>
-      <style jsx>{`
-        .reading-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-        .reading-question-panel { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 12px; }
-        .reading-question-card { padding: 20px; min-height: 190px; }
-        @media (max-width: 1100px) {
-          .reading-workspace { grid-template-columns: 1fr; }
-          .reading-question-panel { position: static; }
-        }
-      `}</style>
+      )}
     </main>
   );
 }

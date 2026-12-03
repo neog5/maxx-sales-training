@@ -1,72 +1,36 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import TopNav from "@/components/TopNav";
-import AdminTabs from "../AdminTabs";
+import { requireViewer } from "@/lib/auth";
+import { ATTENTION_STATUSES, requiredAttemptsOnly, summarizeAttemptsByUser } from "@/lib/attempt-stats";
+import { fetchAll, must } from "@/lib/db";
+import { fetchPeople } from "@/lib/queries";
+import { isAdmin } from "@/lib/roles";
+import AdminPage from "../AdminPage";
 import PeopleDirectoryClient from "./PeopleDirectoryClient";
 
 export default async function PeoplePage({ searchParams }) {
   const { status } = await searchParams;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, profile } = await requireViewer(isAdmin);
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, role")
-    .eq("id", user.id)
-    .single();
-  if (profile?.role !== "admin") redirect("/courses");
-
-  const [{ data: people }, { data: attempts }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id, full_name, role, created_at")
-      .order("full_name"),
-    supabase
-      .from("quiz_attempts")
-      .select("id, user_id, score, passed, submitted_at")
-      .eq("status", "completed")
-      .order("submitted_at", { ascending: false }),
+  const [people, attempts, requiredPairs, invites, groups] = await Promise.all([
+    fetchPeople(supabase, "id, full_name, email, role, created_at, archived_at", { includeArchived: true }),
+    fetchAll(
+      () => supabase.from("quiz_attempts").select("user_id, course_id, score, passed, submitted_at").eq("status", "completed").order("id"),
+      "completed attempts"
+    ),
+    fetchAll(() => supabase.rpc("required_courses").order("user_id").order("course_id"), "required courses"),
+    supabase.from("invites").select("id, email, group_id, invited_at, send_emails").is("accepted_at", null).order("invited_at", { ascending: false }).then((result) => must(result, "invites")),
+    supabase.from("groups").select("id, name").order("name").then((result) => must(result, "training groups")),
   ]);
-
-  const attemptsByPerson = new Map();
-  for (const attempt of attempts || []) {
-    const personAttempts = attemptsByPerson.get(attempt.user_id) || [];
-    personAttempts.push(attempt);
-    attemptsByPerson.set(attempt.user_id, personAttempts);
-  }
-
-  const directory = (people || []).map((person) => {
-    const personAttempts = attemptsByPerson.get(person.id) || [];
-    const passed = personAttempts.filter((attempt) => attempt.passed).length;
-    const averageScore = personAttempts.length
-      ? Math.round(personAttempts.reduce((sum, attempt) => sum + (attempt.score || 0), 0) / personAttempts.length)
-      : null;
-
-    return {
-      ...person,
-      attemptCount: personAttempts.length,
-      averageScore,
-      passRate: personAttempts.length ? Math.round((passed / personAttempts.length) * 100) : null,
-      lastActiveAt: personAttempts[0]?.submitted_at || null,
-      attentionStatus: personAttempts.length === 0
-        ? "not-started"
-        : personAttempts[0].passed
-          ? "on-track"
-          : "needs-attention",
-    };
-  });
+  // Only attempts on required courses count toward someone's status and performance.
+  const statsFor = summarizeAttemptsByUser(requiredAttemptsOnly(attempts, requiredPairs));
 
   return (
-    <div>
-      <TopNav profile={profile} />
-      <div className="admin-nav tp-fade-in">
-        <AdminTabs active="people" />
-      </div>
+    <AdminPage profile={profile}>
       <PeopleDirectoryClient
-        people={directory}
-        initialStatus={["on-track", "needs-attention", "not-started"].includes(status) ? status : "all"}
+        people={people.map((person) => ({ ...person, ...statsFor(person.id) }))}
+        initialStatus={ATTENTION_STATUSES.includes(status) || status === "archived" ? status : "all"}
+        invites={invites}
+        groups={groups}
       />
-    </div>
+    </AdminPage>
   );
 }

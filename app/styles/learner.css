@@ -1,0 +1,280 @@
+/* Learner pages: courses, reading, assessment, certificates, profile. */
+
+/* Sign in */
+.login-fields { display: flex; flex-direction: column; gap: 12px; }
+.login-field .tp-label { display: block; margin-bottom: 6px; }
+.login-notice { margin-bottom: 0; }
+.login-switch { margin-top: 16px; color: var(--faint); font-size: 14.5px; text-align: center; }
+
+/* Course list */
+.courses-empty { padding: 24px; color: var(--faint); font-size: 15.5px; }
+
+/* Assessment */
+.assessment-locked { padding-top: 60px; text-align: center; }
+.assessment-locked__title { margin: 20px 0 6px; font-size: 20.5px; font-weight: 700; }
+.assessment-locked__copy { max-width: 420px; margin: 0 auto 20px; color: var(--faint); font-size: 15px; }
+.assessment-submit__error { margin: 20px 0 0; }
+.assessment-submit__button { padding: 12px 26px; }
+.assessment-results-course { margin-bottom: 14px; }
+.assessment-result-card__actions { margin-top: 14px; }
+.assessment-result-card__actions .tp-btn { text-decoration: none; }
+.assessment-result-card__attempts { margin-bottom: 8px; }
+.assessment-review-label { margin-bottom: 10px; }
+.assessment-review-list { display: flex; flex-direction: column; gap: 12px; }
+.assessment-review-card__row { display: flex; gap: 10px; }
+.assessment-review-card__number { color: var(--faint); font-size: 14px; }
+.assessment-review-card__body { flex: 1; }
+.assessment-review-card__question { margin-bottom: 8px; font-size: 15.5px; }
+.assessment-review-card__explanation { padding: 8px 10px; border-radius: 7px; background: var(--surface2); color: var(--faint); font-size: 14.5px; line-height: 1.5; }
+.assessment-back { margin-top: 24px; }
+
+/* Phones: one question at a time (QuizClient's is-stepped), dots in place of the progress bar,
+   and Back / Next pinned at the bottom. */
+.assessment-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.assessment-step { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.assessment-step::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--surface3); box-sizing: border-box; }
+.assessment-step.is-answered::before { background: var(--accent); }
+.assessment-step.is-current::before { width: 16px; height: 16px; border: 3px solid var(--surface-dark); }
+@media (max-width: 680px) {
+  .assessment-page.is-stepped { padding-top: 14px; }
+  .assessment-page.is-stepped .assessment-header { margin-bottom: 14px; }
+  .assessment-page.is-stepped .assessment-header__title { margin: 4px 0 10px; }
+  .assessment-page.is-stepped .assessment-header__title h1 { font-size: 24px; }
+  .assessment-page.is-stepped .assessment-header p { font-size: 14.5px; }
+  .assessment-page.is-stepped .assessment-submit { position: sticky; bottom: max(10px, env(safe-area-inset-bottom, 0px)); gap: 8px; margin-top: 16px; }
+  .assessment-page.is-stepped .assessment-submit__back { flex: 0 0 52px; min-height: 46px; padding: 0; font-size: 20px; }
+  .assessment-page.is-stepped .assessment-submit__button { flex: 1; width: auto; min-height: 46px; }
+}
+
+/* Reading: layout, deck tabs and checkpoint panel */
+.reading-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+/* Sticky beside the reader. On short screens it scrolls inside itself, so the question's
+   button never ends up hidden behind the sticky footer. */
+.reading-question-panel { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 88px - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.reading-question-card { padding: 20px; min-height: 190px; border-radius: 15px; }
+.reader-frame { padding: 0; overflow: hidden; }
+.deck-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.deck-tabs { flex: 1 1 320px; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.deck-tab { min-width: 0; max-width: 240px; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--dim); font-size: 14.5px; cursor: pointer; flex: 0 0 auto; }
+.deck-tab:disabled { cursor: not-allowed; opacity: .55; }
+.deck-tab.is-active { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 1px var(--accent) inset; }
+.deck-tab__number { width: 22px; height: 22px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 6px; background: var(--accent-dim); color: var(--accent); font: 600 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
+.deck-tab__number.is-done { background: var(--success); color: #fff; }
+.deck-tab__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reading-workspace > section { min-width: 0; scroll-margin-top: 84px; }
+.deck-nav { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.deck-nav__count { color: var(--faint); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.deck-nav__next { display: inline-flex; align-items: center; gap: 6px; }
+.deck-nav__last { min-width: 74px; color: var(--faint); font-size: 14px; text-align: center; }
+.checkpoint-badge { margin-bottom: 12px; }
+.checkpoint-question { margin-bottom: 16px; font-size: 18px; font-weight: 600; line-height: 1.5; }
+.checkpoint-options { display: flex; flex-direction: column; gap: 8px; }
+.checkpoint-option { text-align: left; }
+.checkpoint-option__text { font-size: 16.5px; }
+.checkpoint-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.checkpoint-idle__label { margin-bottom: 8px; }
+.checkpoint-idle__copy { color: var(--dim); font-size: 15px; line-height: 1.55; }
+.checkpoint-skeleton__count { width: 72%; height: 12px; margin-bottom: 24px; }
+.checkpoint-skeleton__badge { width: 106px; height: 21px; margin-bottom: 14px; border-radius: 999px; }
+.checkpoint-skeleton__question { width: 95%; height: 42px; margin-bottom: 16px; }
+.checkpoint-skeleton__option { width: 100%; height: 43px; margin-bottom: 8px; }
+@media (max-width: 1100px) {
+  .reading-workspace { grid-template-columns: 1fr; }
+  .reading-question-panel { position: static; max-height: none; overflow: visible; }
+}
+
+/* PDF reader */
+.pdf-viewer-shell { overflow: hidden; background: #dfe5ec; color: #fff; }
+.pdf-toolbar { min-height: 62px; padding: 10px 12px 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid rgba(255,255,255,.08); background: var(--surface-dark); }
+.pdf-document-meta { min-width: 0; display: flex; align-items: center; gap: 10px; }
+.pdf-document-icon { width: 34px; height: 38px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; background: rgba(255,255,255,.09); color: #f4b46f; font: 700 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.pdf-document-copy { min-width: 0; display: flex; flex-direction: column; }
+.pdf-document-copy strong { max-width: 260px; overflow: hidden; color: #fff; font-size: 14.5px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-document-copy span { margin-top: 2px; color: #aebed0; font-size: 13px; }
+.pdf-toolbar-actions, .pdf-control-group { display: flex; align-items: center; }
+.pdf-toolbar-actions { gap: 8px; }
+.pdf-control-group { overflow: hidden; border: 1px solid rgba(255,255,255,.16); border-radius: 7px; background: rgba(255,255,255,.06); }
+.pdf-toolbar-button { width: 31px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-right: 1px solid rgba(255,255,255,.12); background: transparent; color: #edf3f8; cursor: pointer; font-size: 20.5px; line-height: 1; transition: background .15s, color .15s; }
+.pdf-toolbar-button:last-child { border-right: 0; }
+.pdf-toolbar-button:hover:not(:disabled) { background: rgba(255,255,255,.12); color: #fff; }
+.pdf-toolbar-button:disabled { color: rgba(255,255,255,.28); cursor: not-allowed; }
+.pdf-zoom-value { width: 52px; font: 600 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
+.pdf-page-counter { min-width: 54px; height: 30px; padding: 0 7px; display: flex; align-items: center; justify-content: center; gap: 5px; border-right: 1px solid rgba(255,255,255,.12); color: #aebed0; font: 500 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
+.pdf-page-counter b { color: #fff; font-weight: 600; }
+.pdf-toolbar-divider { width: 1px; height: 22px; margin: 0 1px; background: rgba(255,255,255,.13); }
+.pdf-open-link { height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(255,255,255,.16); border-radius: 7px; color: #dce7f1; font-size: 13px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s; }
+.pdf-open-link:hover { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; }
+.pdf-fullscreen-button { background: transparent; font-family: inherit; cursor: pointer; }
+.pdf-fullscreen-button span { font-size: 15px; }
+.pdf-viewer-shell.is-fullscreen { display: flex; flex-direction: column; width: 100%; height: 100%; border-radius: 0; }
+.pdf-viewer-shell.is-fullscreen .pdf-scroll-region { flex: 1 1 auto; height: auto; min-height: 0; }
+.pdf-progress-track { height: 3px; background: #1B3A62; }
+.pdf-progress-track span { height: 100%; display: block; background: var(--accent); transition: width .2s ease; }
+/* The reader fills the screen below the page header, tabs and toolbar, so the whole page fits
+   without scrolling; the PDF scrolls inside it. touch-action keeps a two-finger pinch for the
+   reader's own zoom instead of zooming the whole page. */
+.pdf-scroll-region { height: clamp(440px, calc(100vh - 290px), 1100px); overflow: auto; scrollbar-gutter: stable; touch-action: pan-x pan-y; overscroll-behavior: contain; scrollbar-color: #8e9bab transparent; scrollbar-width: thin; background-color: #dfe5ec; background-image: radial-gradient(rgba(17,35,69,.11) .7px, transparent .7px), linear-gradient(180deg, rgba(255,255,255,.42), transparent 150px); background-size: 16px 16px, 100% 100%; }
+.pdf-scroll-region::-webkit-scrollbar { width: 10px; height: 10px; }
+.pdf-scroll-region::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 10px; background: #8e9bab; background-clip: padding-box; }
+.pdf-scroll-region.is-pannable { cursor: grab; }
+.pdf-scroll-region.is-panning { cursor: grabbing; user-select: none; }
+.pdf-pages { width: max-content; min-width: 100%; padding: 24px 28px 34px; box-sizing: border-box; display: none; flex-direction: column; align-items: center; gap: 24px; }
+.pdf-pages.is-ready { display: flex; }
+.pdf-page { position: relative; overflow: hidden; flex: 0 0 auto; border-radius: 3px; background: var(--card); box-shadow: 0 2px 3px rgba(26,39,55,.12), 0 16px 34px rgba(26,39,55,.2); line-height: 0; }
+.pdf-page canvas { display: block; }
+.pdf-page-label { position: absolute; right: 10px; bottom: 10px; min-width: 24px; height: 24px; padding: 0 7px; display: grid; place-items: center; border-radius: 999px; background: rgba(17,35,69,.78); color: #fff; font: 600 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 2px 7px rgba(0,0,0,.16); opacity: 0; transition: opacity .15s; }
+.pdf-page:hover .pdf-page-label { opacity: 1; }
+.pdf-loading-skeleton { min-height: 100%; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+.pdf-loading-copy { height: 34px; margin-bottom: 12px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 999px; background: rgba(255,255,255,.82); color: #48617e; box-shadow: 0 5px 16px rgba(17,35,69,.1); font-size: 13px; font-weight: 600; }
+.pdf-loading-spinner { width: 13px; height: 13px; border: 2px solid #cbd5e1; border-top-color: var(--accent); border-radius: 50%; animation: pdfSpin .75s linear infinite; }
+.pdf-loading-page { width: min(82%, 650px); height: min(70vh, 820px); min-height: 540px; border-radius: 3px; background: #f7f8fa; box-shadow: 0 16px 34px rgba(26,39,55,.14); }
+.pdf-empty-state, .pdf-error-state { min-height: 500px; padding: 42px; display: flex; align-items: center; justify-content: center; flex-direction: column; background: linear-gradient(180deg, #edf2f6, #e4eaf0); color: var(--text); text-align: center; }
+.pdf-empty-state span, .pdf-error-state span { max-width: 440px; margin-top: 5px; color: #687a90; font-size: 14px; line-height: 1.5; }
+.pdf-state-icon { width: 46px; height: 46px; margin-bottom: 13px; display: grid; place-items: center; border: 1px solid #cbd5e1; border-radius: 13px; background: var(--card); color: var(--accent); box-shadow: 0 7px 18px rgba(17,35,69,.09); font: 700 20.5px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
+.video-stage { background: #0b1220; display: flex; justify-content: center; }
+.video-stage[hidden] { display: none; }
+.video-stage video { width: 100%; max-height: min(78vh, 900px); aspect-ratio: 16 / 9; background: #000; display: block; }
+.video-speed { width: auto; min-width: 42px; padding: 0 8px; font: 600 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
+.video-speed.is-active { background: rgba(255,255,255,.18); color: #fff; }
+.pdf-retry-button { margin-top: 16px; padding: 8px 14px; border: 0; border-radius: 7px; background: var(--surface-dark); color: #fff; cursor: pointer; font-size: 13px; font-weight: 650; }
+@keyframes pdfSpin { to { transform: rotate(360deg); } }
+@media (max-width: 1100px) {
+  .pdf-toolbar { align-items: stretch; flex-direction: column; }
+  .pdf-document-meta { padding: 0 2px; }
+  .pdf-document-copy strong { max-width: calc(100vw - 130px); }
+  .pdf-toolbar-actions { justify-content: space-between; }
+  .pdf-toolbar-divider { display: none; }
+  .pdf-fullscreen-button { margin-left: auto; }
+  .pdf-fullscreen-button + .pdf-open-link { margin-left: 0; }
+  .pdf-open-link { margin-left: auto; }
+}
+@media (max-width: 680px) {
+  /* Shorter on phones, so there's page left above and below to scroll with a thumb. */
+  .pdf-scroll-region { min-height: 340px; height: 58vh; }
+  .pdf-pages { padding: 14px 12px 28px; gap: 14px; }
+}
+@media (max-width: 430px) {
+  .deck-nav__count { display: none; }
+  .pdf-open-link { width: 32px; padding: 0; justify-content: center; font-size: 0; }
+  .pdf-open-link span { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdf-progress-track span, .pdf-page-label { transition: none; }
+  .pdf-loading-spinner { animation-duration: 1.5s; }
+}
+
+/* Profile */
+.profile-history__scroll { max-height: 520px; overflow-y: auto; }
+.course-admin__subhead--first { margin-top: 0; }
+.required-training__error, .locked-assessments__notice { margin: 12px 0 0; }
+.certificate-heading { display: flex; align-items: center; gap: 20px; }
+.login-field__label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.login-field__label-row .tp-label { margin-bottom: 0; }
+.login-field__label-row .login-mode-switch { font-size: 15px; }
+
+/* Reset password (app/reset-password/page.js) */
+.reset-title { margin: 0 0 12px; color: var(--surface-dark); font-size: 28px; }
+.reset-action { margin-top: 16px; width: 100%; text-decoration: none; }
+
+/* PDF full screen: the reading question sits beside the pages, since the page's own side panel is hidden */
+.pdf-viewer-shell.is-fullscreen .pdf-stage { flex: 1 1 auto; min-height: 0; display: flex; }
+.pdf-viewer-shell.is-fullscreen .pdf-stage .pdf-scroll-region { flex: 1 1 auto; min-width: 0; }
+.pdf-fullscreen-panel { width: 380px; flex: 0 0 auto; overflow-y: auto; padding: 14px; background: var(--bg); color: var(--text); border-left: 1px solid var(--border); }
+.pdf-fullscreen-panel .reading-question-card { min-height: 0; }
+.pdf-fullscreen-status { color: #f4b46f; font-weight: 650; }
+@media (max-width: 760px) {
+  .pdf-viewer-shell.is-fullscreen .pdf-stage { flex-direction: column; }
+  .pdf-fullscreen-panel { width: auto; max-height: 55%; border-left: 0; border-top: 1px solid var(--border); }
+}
+.reading-workspace.is-review { grid-template-columns: minmax(0, 1fr); }
+
+/* Phones and tablets: the reading question panel sits below the reader, out of sight. When a
+   question opens it slides up as a sheet over the bottom of the reader instead. */
+@media (max-width: 1100px) {
+  .reading-question-panel .reading-question-card.is-idle,
+  .reading-question-panel .reading-question-card.is-complete { display: none; }
+  .reading-question-panel .reading-question-card.is-active {
+    position: fixed; z-index: 40; min-height: 0; max-height: 62vh; overflow-y: auto; overscroll-behavior: contain;
+    left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--accent-line); box-shadow: 0 -10px 40px rgba(17,35,69,.25);
+    animation: checkpointSheetUp .28s ease-out;
+  }
+}
+@keyframes checkpointSheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .reading-question-panel .reading-question-card.is-active { animation: none; } }
+
+/* -- Phones: the reader is its own app-like screen --------------------------------------
+   The site header, back link and title give way to one slim bar (back, course, what’s left;
+   tapping that drops down the Progress card). With several materials a picker
+   replaces the tabs. The PDF toolbar is gone (pinch zooms, the page count floats over the
+   pages) and the reader fills exactly the rest of the screen, so the PDF is the only thing
+   that scrolls. Questions slide up as a sheet (above). */
+.reading-phonebar, .deck-picker, .pdf-page-pill { display: none; }
+@media (max-width: 680px) {
+  body:has(.reading-shell) .site-nav { display: none; }
+  .reading-shell { height: 100dvh; display: flex; flex-direction: column; padding: 0 12px max(10px, env(safe-area-inset-bottom, 0px)); }
+  .reading-header { display: none; }
+  .reading-phonebar {
+    position: relative; z-index: 20; display: flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 48px;
+    margin: 0 -12px 8px; padding: env(safe-area-inset-top, 0px) 12px 0 6px;
+    border-bottom: 1px solid var(--border); background: var(--card);
+  }
+  .reading-phonebar__back { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 10px; color: var(--accent-strong); font-size: 22px; font-weight: 700; text-decoration: none; }
+  .reading-phonebar__back:active { background: var(--accent-dim); }
+  .reading-phonebar__title { flex: 1; min-width: 0; overflow: hidden; color: var(--surface-dark); font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .reading-phonebar__progress { flex: 0 0 auto; min-height: 32px; padding: 0 11px; border: 0; border-radius: 999px; background: var(--accent-dim); color: var(--accent-strong); font: inherit; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .reading-phonebar__progress { white-space: nowrap; }
+  .reading-phonebar__progress.is-done { background: var(--success-dim); color: var(--success); }
+  .reading-phonebar__progress[aria-expanded="true"] { background: var(--accent); color: #fff; }
+  .reading-phonebar__panel { position: absolute; top: calc(100% + 6px); right: 10px; width: min(300px, calc(100vw - 20px)); padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; animation: checkpointSheetUp .2s ease-out; }
+  .reading-phonebar__panel .reading-status-card { box-shadow: 0 12px 36px rgba(17,35,69,.22); }
+
+  /* Fill the rest of the screen: workspace → section → card → PDF stage, each flexing. */
+  .reading-workspace { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .reading-workspace > section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .reader-frame, .reader-frame > .pdf-viewer-shell { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .pdf-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+  .pdf-scroll-region { flex: 1 1 auto; height: auto; min-height: 0; }
+  .pdf-empty-state, .pdf-error-state { flex: 1 1 auto; min-height: 0; padding: 24px; }
+  .video-viewer-shell .video-stage { flex: 1 1 auto; min-height: 0; align-items: center; }
+  /* Only the question sheet (fixed) lives here on phones; the Progress card is in the bar. */
+  .reading-question-panel { flex: 0 0 auto; gap: 0; }
+  .reading-question-panel > .reading-status-card { display: none; }
+
+  .deck-bar { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; margin-bottom: 8px; }
+  .deck-tabs { display: none; }
+  .deck-picker { position: relative; display: block; flex: 1 1 auto; min-width: 0; }
+  .deck-picker::after { content: "▾"; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+  .deck-picker select { width: 100%; min-height: 40px; padding: 0 30px 0 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; text-overflow: ellipsis; appearance: none; }
+  .deck-picker select:disabled { opacity: .55; }
+  .deck-nav { gap: 6px; }
+  .deck-nav .tp-btn { min-width: 44px; min-height: 40px; justify-content: center; }
+  .deck-nav__word, .deck-nav__count, .deck-nav__last { display: none; }
+
+  .pdf-viewer-shell:not(.video-viewer-shell) .pdf-toolbar { display: none; }
+  .video-viewer-shell .pdf-toolbar { flex-direction: row; align-items: center; min-height: 0; padding: 6px 8px; }
+  .video-viewer-shell .pdf-document-meta { display: none; }
+  .video-viewer-shell .pdf-toolbar-actions { flex: 1; justify-content: center; }
+  .video-viewer-shell .pdf-toolbar-button { width: 48px; height: 36px; }
+  .pdf-page-pill { position: absolute; top: 10px; right: 10px; z-index: 2; display: block; padding: 4px 10px; border-radius: 999px; background: rgba(17,35,69,.72); color: #fff; font: 600 13px/1.3 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .pdf-pages { padding: 12px 10px 24px; gap: 12px; }
+
+  .reading-footer { flex: 0 0 auto; position: static; flex-direction: row; align-items: center; margin-top: 8px; padding: 6px 6px 6px 12px; }
+  .reading-footer > span { text-align: left; }
+  .reading-footer .tp-btn { width: auto; }
+}
+
+/* The sheet's Hide / Show question control: phones and tablets only. */
+.checkpoint-sheet-toggle { display: none; }
+@media (max-width: 1100px) {
+  .reading-question-panel .reading-question-card.is-active .checkpoint-sheet-toggle {
+    display: block; float: right; margin: -6px -6px 4px 8px; padding: 6px 10px; border: 0; border-radius: 8px;
+    background: var(--surface2); color: var(--dim); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .reading-question-panel .reading-question-card.is-tucked { padding: 0; overflow: hidden; }
+  .reading-question-panel .reading-question-card.is-tucked > :not(.checkpoint-sheet-toggle) { display: none; }
+  .reading-question-panel .reading-question-card.is-tucked .checkpoint-sheet-toggle {
+    float: none; width: 100%; margin: 0; padding: 14px 16px; border-radius: 0; background: var(--accent); color: #fff; text-align: center;
+  }
+}

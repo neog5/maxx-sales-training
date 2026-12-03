@@ -1,5 +1,5 @@
-import { AppSkeleton } from "@/components/Skeleton";
+import { BlankSkeleton } from "@/components/Skeleton";
 
 export default function Loading() {
-  return <AppSkeleton />;
+  return <BlankSkeleton />;
 }
