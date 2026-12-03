@@ -1,6 +1,5 @@
-import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/auth";
-import { fetchAll } from "@/lib/db";
+import { fetchAll, requireUuid } from "@/lib/db";
 import { fetchCourseMaterials } from "@/lib/queries";
 import { generationCountFromParam } from "@/lib/question-suggestions";
 import { isAdmin } from "@/lib/roles";
@@ -10,17 +9,16 @@ import CourseHeader from "../CourseHeader";
 import { loadCourseHeader } from "../course-data";
 
 export default async function CourseQuestionsPage({ params, searchParams }) {
-  const { id } = await params;
+  const id = requireUuid((await params).id);
   const { suggest, reading, main } = await searchParams;
   const { supabase, profile } = await requireViewer(isAdmin);
-  const header = await loadCourseHeader(supabase, id);
-  if (!header) notFound();
-  const archived = Boolean(header.course.archived_at);
 
-  const [questions, materials] = await Promise.all([
+  const [header, questions, materials] = await Promise.all([
+    loadCourseHeader(supabase, id),
     fetchAll(() => supabase.from("questions").select("*").eq("course_id", id).order("created_at").order("id"), "questions"),
     fetchCourseMaterials(supabase, id, "id, position, title, kind"),
   ]);
+  const archived = Boolean(header.course.archived_at);
 
   return (
     <AdminPage profile={profile}>

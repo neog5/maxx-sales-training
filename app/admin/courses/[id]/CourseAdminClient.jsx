@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import LocalDate from "@/components/LocalDate";
 import { describeAuditEntry } from "@/lib/audit";
 import { displayName } from "@/lib/people";
@@ -23,8 +22,8 @@ function detailsFrom(course) {
 // history all come from the server, so each change re-renders the page from there.
 export default function CourseAdminClient({ course, materials, readingCounts, assignments, groups, people, history }) {
   const supabase = createClient();
-  const router = useRouter();
-  const { run, busy, fail, notices } = useAdminMutation();
+  // Every change re-renders the page with fresh server data when it works.
+  const { run: change, busy, fail, notices } = useAdminMutation({ refresh: true });
   const archived = Boolean(course.archived_at);
   const [details, setDetails] = useState(() => detailsFrom(course));
 
@@ -33,13 +32,6 @@ export default function CourseAdminClient({ course, materials, readingCounts, as
     people: new Map(people.map((person) => [person.id, displayName(person)])),
     courses: new Map([[course.id, course.title]]),
   }), [groups, people, course.id, course.title]);
-
-  // Runs a change and, when it worked, re-renders the page with fresh server data.
-  async function change(label, action, messages) {
-    const data = await run(label, action, messages);
-    if (data) router.refresh();
-    return data;
-  }
 
   function updateDetail(field, value) {
     setDetails((current) => ({ ...current, [field]: value }));

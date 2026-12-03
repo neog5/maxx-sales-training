@@ -32,7 +32,7 @@ Browser ──► middleware.js (Edge)       refreshes the Supabase session cook
 
 1. **`middleware.js`** runs on `/courses`, `/admin`, `/profile`, `/certificates` and `/login`. It refreshes the session and redirects signed-out users to `/login` (and signed-in users away from it). It doesn't look at roles. `/` and `/api/*` aren't covered. It is Edge middleware on purpose; see [Deployment](deployment.md#why-middlewarejs-and-not-proxyjs).
 2. **Server components** load data with the server client (`lib/supabase/server.js`), as the signed-in user. Guards in `lib/auth.js`:
-   - `requireViewer(allowed?)` sends people without a profile to `/login` and people whose role isn't allowed to `/courses`.
+   - `requireViewer(allowed?)` sends signed-out people to `/login`, archived people (and an account with no profile row) to `/deactivated`, and people whose role isn't allowed to `/courses`. A failed profile query goes to `error.js`.
    - `requireSelfOrReports(personId)` lets a person see their own profile, and admins see anyone's.
    - `requireApiViewer(allowed)` is the API version (401 or 403).
 3. **Client components** make changes directly with the browser client (`lib/supabase/client.js`). Errors are turned into readable text by `friendlyDbError` (`lib/db.js`). Training records (reading, attempts) are the exception: they go only through database functions such as `start_attempt` and `submit_attempt`.
@@ -125,7 +125,7 @@ Most rules live in small, pure, unit-tested modules. If you're changing behaviou
 ## UI conventions
 
 - **Server pages, client islands.** `page.js` loads data on the server and hands it to one client component (`*Client.jsx`) that handles interaction.
-- **Writes** go through `hooks/useMutation.js` (busy label, friendly errors, optional `router.refresh()`). Admin screens use `app/admin/useAdminMutation.js`, which adds success messages and ready-made `Notice`s.
+- **Writes** go through `hooks/useMutation.js` (busy label, friendly errors, optional `router.refresh()` after success, or `"always"` for changes that can be partly saved). Admin screens use `app/admin/useAdminMutation.js`, which adds success messages and ready-made `Notice`s.
 - **Loading states:** every route segment has a `loading.js` that renders a skeleton from `components/Skeleton.jsx`.
 - **Errors:** `lib/db.js` `must()` throws on failed loads, and `app/error.js` shows "Something went wrong" with a retry. Missing rows and bad ids give a 404.
 - **People pickers:** `components/MultiPicker.jsx` searches by name or email, shows the first 50 matches, can select all matches, and accepts a pasted list of emails. `components/MemberList.jsx` pages long lists.

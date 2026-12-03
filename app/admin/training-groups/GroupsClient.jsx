@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { RequiredSelect, requiredMessage } from "@/components/AssignmentControls";
 import MemberList from "@/components/MemberList";
 import MultiPicker from "@/components/MultiPicker";
+import { plural } from "@/lib/format";
 import { byName } from "@/lib/people";
 import { courseItems, personItems } from "@/lib/picker-items";
 import { routes } from "@/lib/routes";
@@ -17,10 +18,6 @@ const DUPLICATE_NAME = "A training group with that name already exists.";
 
 function byGroupName(a, b) {
   return a.name.localeCompare(b.name);
-}
-
-function plural(count, one, many) {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 // Training groups decide who can see and must complete which courses. Admins manage their members
@@ -44,8 +41,14 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
   const personOptions = useMemo(() => personItems(people), [people]);
   const courseOptions = useMemo(() => courseItems(courses), [courses]);
   const selected = groups.find((group) => group.id === selectedId);
-  const memberIdsOf = (groupId) => memberships.filter((membership) => membership.group_id === groupId).map((membership) => membership.user_id);
-  const assignmentsOf = (groupId) => assignments.filter((assignment) => assignment.group_id === groupId && coursesById.has(assignment.course_id));
+  // Grouped once per change, not scanned for every group on every render.
+  const membershipsByGroup = useMemo(() => Map.groupBy(memberships, (membership) => membership.group_id), [memberships]);
+  const assignmentsByGroup = useMemo(
+    () => Map.groupBy(assignments.filter((assignment) => coursesById.has(assignment.course_id)), (assignment) => assignment.group_id),
+    [assignments, coursesById]
+  );
+  const memberIdsOf = (groupId) => (membershipsByGroup.get(groupId) || []).map((membership) => membership.user_id);
+  const assignmentsOf = (groupId) => assignmentsByGroup.get(groupId) || [];
   const memberIds = memberIdsOf(selectedId);
   const members = memberIds.map((id) => peopleById.get(id)).filter(Boolean).sort(byName);
   const groupAssignments = assignmentsOf(selectedId);
@@ -146,7 +149,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
           {groups.map((group) => (
             <button type="button" key={group.id} className={`groups-list__item ${group.id === selectedId ? "is-selected" : ""}`} onClick={() => selectGroup(group.id)}>
               <strong>{group.name}</strong>
-              <small>{plural(memberIdsOf(group.id).length, "member", "members")} · {plural(assignmentsOf(group.id).length, "course", "courses")}</small>
+              <small>{plural(memberIdsOf(group.id).length, "member")} · {plural(assignmentsOf(group.id).length, "course")}</small>
             </button>
           ))}
           {groups.length === 0 && <div className="chip-list__empty groups-list__empty">No training groups yet.</div>}

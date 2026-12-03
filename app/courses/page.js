@@ -9,11 +9,7 @@ import { isAdmin } from "@/lib/roles";
 import CourseCatalog from "./CourseCatalog";
 
 // Map<courseId, rows> for rows that carry a course_id.
-function groupByCourse(rows) {
-  const grouped = new Map();
-  for (const row of rows) grouped.set(row.course_id, [...(grouped.get(row.course_id) || []), row]);
-  return grouped;
-}
+const groupByCourse = (rows) => Map.groupBy(rows, (row) => row.course_id);
 
 export default async function CoursesPage() {
   const { supabase, user, profile } = await requireViewer();

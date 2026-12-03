@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import AuthCard from "@/components/AuthCard";
+import { must } from "@/lib/db";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "./SignOutButton";
@@ -9,7 +10,7 @@ export default async function DeactivatedPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(routes.login);
-  const { data: profile } = await supabase.from("profiles").select("archived_at").eq("id", user.id).maybeSingle();
+  const profile = must(await supabase.from("profiles").select("archived_at").eq("id", user.id).maybeSingle(), "your account");
   if (profile && !profile.archived_at) redirect(routes.courses);
 
   return (

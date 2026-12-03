@@ -4,15 +4,10 @@ import SortableRows from "@/components/SortableTable";
 import { requireViewer } from "@/lib/auth";
 import { courseAccess } from "@/lib/course-access";
 import { fetchAll, must } from "@/lib/db";
+import { countBy } from "@/lib/format";
 import { isAdmin } from "@/lib/roles";
 import { routes } from "@/lib/routes";
 import AdminPage from "../AdminPage";
-
-function countBy(rows, key) {
-  const counts = new Map();
-  for (const row of rows) counts.set(row[key], (counts.get(row[key]) || 0) + 1);
-  return counts;
-}
 
 // Every row of a table's course_id column, to count per course.
 function fetchCourseIds(supabase, table, what, filter = (query) => query) {
@@ -50,11 +45,11 @@ function CourseRows({ rows, counts, empty }) {
     { label: "Given to", key: "given" }, { label: "Attempts", key: "attempts" }, { label: "" },
   ];
   const tableRows = rows.map((course) => {
-    const given = counts.assignments.get(course.id) || 0;
+    const given = counts.assignments[course.id] || 0;
     return {
       key: course.id,
       className: "course-admin-table__row data-table__row",
-      values: { title: course.title, access: -accessRank(course, given), questions: course.view_only ? null : counts.questions.get(course.id) || 0, given, attempts: counts.attempts.get(course.id) || 0, __tie: course.title },
+      values: { title: course.title, access: -accessRank(course, given), questions: course.view_only ? null : counts.questions[course.id] || 0, given, attempts: counts.attempts[course.id] || 0, __tie: course.title },
       cells: (
         <>
           <div className="cell-main">
@@ -62,9 +57,9 @@ function CourseRows({ rows, counts, empty }) {
             <small className="tp-mono">{course.code}</small>
           </div>
           <div className="cell-side"><CourseStatus course={course} assignmentCount={given} /></div>
-          <div className="tp-mono cell-meta" data-label={course.view_only ? undefined : "Questions"}>{course.view_only ? <small>No assessment</small> : counts.questions.get(course.id) || 0}</div>
+          <div className="tp-mono cell-meta" data-label={course.view_only ? undefined : "Questions"}>{course.view_only ? <small>No assessment</small> : counts.questions[course.id] || 0}</div>
           <div className="tp-mono cell-meta" data-label="Given to">{given}</div>
-          <div className="tp-mono cell-meta" data-label="Attempts">{counts.attempts.get(course.id) || 0}</div>
+          <div className="tp-mono cell-meta" data-label="Attempts">{counts.attempts[course.id] || 0}</div>
           <div className="cell-action"><Link href={routes.adminCourse(course.id)} className="tp-btn tp-btn-ghost people-view-link">Manage</Link></div>
         </>
       ),
@@ -93,9 +88,9 @@ export default async function CoursesAdminPage() {
   ]);
 
   const counts = {
-    attempts: countBy(attempts, "course_id"),
-    questions: countBy(questions, "course_id"),
-    assignments: countBy(assignments, "course_id"),
+    attempts: countBy(attempts, (row) => row.course_id),
+    questions: countBy(questions, (row) => row.course_id),
+    assignments: countBy(assignments, (row) => row.course_id),
   };
   const current = courses.filter((course) => !course.archived_at);
   const archived = courses.filter((course) => course.archived_at);

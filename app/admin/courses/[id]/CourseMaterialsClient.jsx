@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { confirmAction } from "@/components/ConfirmDialog";
-import { COURSE_PDF_BUCKET, COURSE_VIDEO_BUCKET, deckFileError, formatDuration, isVideo, reorderedPositions, storedMaterialFile, titleFromFileName, uploadCourseDeck, videoFileError, withSignedMaterialUrls } from "@/lib/course-materials";
+import { COURSE_PDF_BUCKET, COURSE_VIDEO_BUCKET, deckFileError, formatDuration, isVideo, storedMaterialFile, titleFromFileName, uploadCourseDeck, videoFileError, withSignedMaterialUrls } from "@/lib/course-materials";
 import { createClient } from "@/lib/supabase/client";
 import { readVideoDuration, uploadCourseVideo } from "@/lib/video-upload";
 import useAdminMutation from "../../useAdminMutation";
@@ -14,8 +13,8 @@ import { removeStoredFiles } from "@/lib/storage";
 // page from there.
 export default function CourseMaterialsClient({ course, materials: savedMaterials, readingCounts, readOnly }) {
   const supabase = createClient();
-  const router = useRouter();
-  const { run, busy, fail, notices } = useAdminMutation();
+  // Uploads and saves can be partly done when they fail, so the page refreshes either way.
+  const { run: change, busy, fail, notices } = useAdminMutation({ refresh: "always" });
   const [titles, setTitles] = useState({});
   // Typed per-deck minimum times, in minutes, before they're saved ("" = use the course's time).
   const [times, setTimes] = useState({});
@@ -30,28 +29,28 @@ export default function CourseMaterialsClient({ course, materials: savedMaterial
   // The row being dragged: its index, where it would drop, how far it has moved, its height.
   const [drag, setDrag] = useState(null);
 
-  async function change(label, action, messages, { refreshOnFailure = false } = {}) {
-    const data = await run(label, action, messages);
-    if (data || refreshOnFailure) router.refresh();
-    return data;
-  }
+  // Cancels a video upload when the admin leaves the page.
+  const uploadAbort = useRef(null);
+  useEffect(() => () => uploadAbort.current?.abort(), []);
 
   const nextPosition = () => Math.max(0, ...materials.map((material) => material.position)) + 1;
 
-  // Uploads each PDF and adds it after the current last material. Stops at the first failure;
-  // decks added before it stay, so the page refreshes either way.
+  // Uploads the PDFs at once, then adds them all after the current last material in one
+  // insert. If anything fails, the uploaded files are removed and nothing is added.
   async function uploadDecks(files) {
-    let position = nextPosition() - 1;
-    for (const file of files) {
-      const { path, pdfUrl } = await uploadCourseDeck(supabase, course.code, file);
-      position += 1;
-      const result = await supabase.from("course_materials").insert({ course_id: course.id, position, title: titleFromFileName(file.name), pdf_url: pdfUrl });
-      if (result.error) {
-        await removeStoredFiles(supabase, COURSE_PDF_BUCKET, [path]);
-        return result;
-      }
+    const results = await Promise.allSettled(files.map((file) => uploadCourseDeck(supabase, course.code, file)));
+    const paths = results.flatMap((result) => (result.status === "fulfilled" ? [result.value.path] : []));
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) {
+      await removeStoredFiles(supabase, COURSE_PDF_BUCKET, paths);
+      throw failed.reason;
     }
-    return { data: true };
+    const first = nextPosition();
+    const result = await supabase.from("course_materials").insert(results.map((uploaded, index) => ({
+      course_id: course.id, position: first + index, title: titleFromFileName(files[index].name), pdf_url: uploaded.value.pdfUrl,
+    })));
+    if (result.error) await removeStoredFiles(supabase, COURSE_PDF_BUCKET, paths);
+    return result.error ? result : { data: true };
   }
 
   function addDecks(event) {
@@ -64,15 +63,16 @@ export default function CourseMaterialsClient({ course, materials: savedMaterial
       return;
     }
     change("upload", () => uploadDecks(files),
-      { success: files.length === 1 ? "PDF added. Give it a clear title below." : `${files.length} PDFs added. Give them clear titles below.` },
-      { refreshOnFailure: true });
+      { success: files.length === 1 ? "PDF added. Give it a clear title below." : `${files.length} PDFs added. Give them clear titles below.` });
   }
 
   // Uploads one video (resumable, with progress) and adds it after the current last material.
   async function uploadVideo(file) {
     setVideoProgress(0);
     const duration = await readVideoDuration(file);
-    const path = await uploadCourseVideo(supabase, course.code, file, setVideoProgress);
+    const controller = new AbortController();
+    uploadAbort.current = controller;
+    const path = await uploadCourseVideo(supabase, course.code, file, { onProgress: setVideoProgress, signal: controller.signal });
     const result = await supabase.from("course_materials").insert({
       course_id: course.id, position: nextPosition(), title: titleFromFileName(file.name), kind: "video", video_path: path, duration_seconds: duration,
     });
@@ -90,16 +90,15 @@ export default function CourseMaterialsClient({ course, materials: savedMaterial
       return;
     }
     change("upload-video", () => uploadVideo(file),
-      { success: "Video added. Give it a clear title below.", fallback: "Upload failed. Check your connection and try again." },
-      { refreshOnFailure: true });
+      { success: "Video added. Give it a clear title below.", fallback: "Upload failed. Check your connection and try again." });
   }
 
   // The buckets are private, so each "Open" gets a fresh link that works for an hour.
   // The tab is opened first, while the click still counts, so pop-up blockers allow it.
   async function open(material) {
     const tab = window.open("", "_blank");
-    const [signed] = await withSignedMaterialUrls(supabase, [material], 60 * 60);
-    const url = isVideo(signed) ? signed.video_url : signed.pdf_url;
+    const [signed] = await withSignedMaterialUrls(supabase, [material], 60 * 60).catch(() => []);
+    const url = isVideo(signed) ? signed.video_url : signed?.pdf_url;
     if (!url) {
       tab?.close();
       fail("Couldn’t open this file. Try again or re-upload it.");
@@ -145,35 +144,31 @@ export default function CourseMaterialsClient({ course, materials: savedMaterial
       return;
     }
     const saved = await change("edits", async () => {
-      for (const { material, change: fields } of edits) {
-        const result = await supabase.from("course_materials").update(fields).eq("id", material.id);
-        if (result.error) return result;
-      }
-      return { data: true };
-    }, { fallback: "Couldn’t save. Try again." }, { refreshOnFailure: true });
+      const results = await Promise.all(edits.map(({ material, change: fields }) => supabase.from("course_materials").update(fields).eq("id", material.id)));
+      return results.find((result) => result.error) || { data: true };
+    }, { fallback: "Couldn’t save. Try again." });
     if (!saved) return;
     discardEdits();
     setJustSaved(true);
-    window.setTimeout(() => setJustSaved(false), 2500);
   }
+
+  // "Saved ✓" shows for a moment after saving.
+  useEffect(() => {
+    if (!justSaved) return;
+    const timer = setTimeout(() => setJustSaved(false), 2500);
+    return () => clearTimeout(timer);
+  }, [justSaved]);
 
   const saveOnEnter = (event) => { if (event.key === "Enter") saveEdits(); };
 
-  // Writes the new positions one material at a time and stops at the first failure. The page
-  // refreshes either way so it shows the order actually saved.
+  // Saves the whole new order in one transaction (migration 022).
   function move(index, toIndex) {
-    const changes = reorderedPositions(materials, index, toIndex);
-    if (!changes.length) return;
+    if (toIndex < 0 || toIndex >= materials.length || toIndex === index) return;
     const order = materials.map((material) => material.id);
     order.splice(toIndex, 0, ...order.splice(index, 1));
     setPending({ from: savedMaterials, order });
-    change("move", async () => {
-      for (const { id, position } of changes) {
-        const result = await supabase.from("course_materials").update({ position }).eq("id", id);
-        if (result.error) return result;
-      }
-      return { data: true };
-    }, { fallback: "Couldn’t save the new order. Try again." }, { refreshOnFailure: true });
+    change("move", () => supabase.rpc("reorder_course_materials", { p_course_id: course.id, p_ids: order }),
+      { fallback: "Couldn’t save the new order. Try again." });
   }
 
   // Drag to reorder, by the ⠿ handle, with a mouse or a finger. The dragged row follows the

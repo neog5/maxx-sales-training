@@ -14,11 +14,11 @@ export function SortHeader({ label, sortKey, sort, onSort, className = "" }) {
   );
 }
 
-// { sort, sortBy } state for a table: the column key and whether it's reversed.
+// { sort, sortBy, setSort } state for a table: the column key and whether it's reversed.
 export function useSortState(initialKey) {
   const [sort, setSort] = useState({ key: initialKey, reversed: false });
   const sortBy = (key) => setSort((current) => ({ key, reversed: current.key === key ? !current.reversed : false }));
-  return { sort, sortBy };
+  return { sort, sortBy, setSort };
 }
 
 // Text sorts A→Z, numbers and dates largest/newest first; empty values always go last.
@@ -30,6 +30,14 @@ export function compareValues(a, b) {
   return String(a).localeCompare(String(b), undefined, { sensitivity: "base", numeric: true });
 }
 
+const isEmpty = (value) => value === null || value === undefined || value === "";
+
+// compareValues in the chosen direction, with empty values at the bottom either way.
+export function compareDirected(a, b, reversed) {
+  if (isEmpty(a) !== isEmpty(b)) return isEmpty(a) ? 1 : -1;
+  return (reversed ? -1 : 1) * compareValues(a, b);
+}
+
 // A table whose cells are rendered on the server: each row brings its finished `cells` and the
 // plain `values` to sort by. `columns`: [{ label, key? }] (no key = not sortable).
 export default function SortableRows({ columns, rows, initialKey, headClass, bodyClass = "", empty = null }) {
@@ -37,13 +45,8 @@ export default function SortableRows({ columns, rows, initialKey, headClass, bod
   const sorted = useMemo(() => {
     if (!sort.key) return rows;
     const tie = (row) => row.values.__tie ?? "";
-    const isEmpty = (value) => value === null || value === undefined || value === "";
-    return [...rows].sort((a, b) => {
-      const [va, vb] = [a.values[sort.key], b.values[sort.key]];
-      // Rows without a value stay at the bottom in both directions.
-      if (isEmpty(va) !== isEmpty(vb)) return isEmpty(va) ? 1 : -1;
-      return (sort.reversed ? -1 : 1) * (compareValues(va, vb) || compareValues(tie(a), tie(b)));
-    });
+    return [...rows].sort((a, b) => compareDirected(a.values[sort.key], b.values[sort.key], sort.reversed)
+      || (sort.reversed ? -1 : 1) * compareValues(tie(a), tie(b)));
   }, [rows, sort]);
 
   const head = (

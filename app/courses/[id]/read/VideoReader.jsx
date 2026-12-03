@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { formatDuration } from "@/lib/course-materials";
 
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
@@ -20,13 +20,13 @@ export default function VideoReader({ url, title }) {
   }
 
   // The page is server-rendered, so the browser can load the video before React attaches its
-  // listeners and the first loadedmetadata event is missed. Catch up once on mount.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || video.readyState < 1) return;
-    video.playbackRate = 1;
-    const frame = requestAnimationFrame(() => setPosition({ current: video.currentTime, duration: video.duration || 0 }));
-    return () => cancelAnimationFrame(frame);
+  // listeners and the first loadedmetadata event is missed: catch up when the element attaches.
+  const attachVideo = useCallback((video) => {
+    videoRef.current = video;
+    if (video.readyState >= 1) setPosition({ current: video.currentTime, duration: video.duration || 0 });
+    return () => {
+      videoRef.current = null;
+    };
   }, []);
 
   function changeSpeed(value) {
@@ -79,7 +79,7 @@ export default function VideoReader({ url, title }) {
       ) : null}
       <div className="video-stage" hidden={failed}>
         <video
-          ref={videoRef}
+          ref={attachVideo}
           src={url}
           controls
           playsInline

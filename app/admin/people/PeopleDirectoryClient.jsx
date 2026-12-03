@@ -5,9 +5,9 @@ import { useMemo, useState } from "react";
 import LocalDate from "@/components/LocalDate";
 import PersonIdentity from "@/components/PersonIdentity";
 import SearchField from "@/components/SearchField";
-import { SortHeader } from "@/components/SortableTable";
+import { SortHeader, useSortState } from "@/components/SortableTable";
 import { ATTENTION_LABELS, ATTENTION_STATUSES } from "@/lib/attempt-stats";
-import { byName } from "@/lib/people";
+import { byName, matchesPerson } from "@/lib/people";
 import { ROLE_LABELS, VISIBLE_ROLES, visibleRole } from "@/lib/roles";
 import { routes } from "@/lib/routes";
 import InvitePanel from "./InvitePanel";
@@ -33,20 +33,15 @@ export default function PeopleDirectoryClient({ people: everyone, initialStatus 
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [status, setStatus] = useState(initialStatus);
-  const [sort, setSort] = useState({ key: "attention", reversed: false });
+  const { sort, sortBy, setSort } = useSortState("attention");
   // Phones: the role, status and sort menus fold behind a Filters button.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilters = (role !== "all") + (status !== "all") + (sort.key !== "attention");
-  const sortBy = (key) => setSort((current) => ({ key, reversed: current.key === key ? !current.reversed : false }));
 
   const filteredPeople = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
-
     return (status === "archived" ? archivedPeople : people)
       .filter((person) => {
-        const matchesQuery = !normalizedQuery
-          || `${person.full_name || ""} ${person.email || ""}`.toLocaleLowerCase().includes(normalizedQuery);
-        return matchesQuery
+        return matchesPerson(person, query)
           && (role === "all" || visibleRole(person.role) === role)
           && (status === "all" || status === "archived" || person.attentionStatus === status);
       })

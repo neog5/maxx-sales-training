@@ -7,6 +7,7 @@ import { calculateQuestionPerformance } from "@/lib/assessment";
 import { requiredAttemptsOnly, summarizeAttemptsByUser } from "@/lib/attempt-stats";
 import { requireViewer } from "@/lib/auth";
 import { fetchAll } from "@/lib/db";
+import { countBy } from "@/lib/format";
 import { byName, displayName } from "@/lib/people";
 import { fetchPeople } from "@/lib/queries";
 import { isAdmin } from "@/lib/roles";
@@ -52,7 +53,6 @@ export default async function InsightsPage() {
   const attempts = requiredAttemptsOnly(allAttempts, requiredPairs);
   const requiredAttemptIds = new Set(attempts.map((attempt) => attempt.id));
   const attemptQuestions = allAttemptQuestions.filter((question) => requiredAttemptIds.has(question.attempt_id));
-  const requiredIds = requiredAttemptIds;
 
   const personById = new Map(people.map((person) => [person.id, person]));
   const total = attempts.length;
@@ -63,10 +63,7 @@ export default async function InsightsPage() {
   const activePeople = people.filter((person) => !person.archived_at);
   const userPerformance = activePeople.map((person) => ({ ...person, ...statsFor(person.id) })).sort(byPassRate);
   const questionPerformance = calculateQuestionPerformance(attemptQuestions);
-  const questionsByAttempt = new Map();
-  for (const question of allAttemptQuestions) {
-    questionsByAttempt.set(question.attempt_id, (questionsByAttempt.get(question.attempt_id) || 0) + 1);
-  }
+  const questionsByAttempt = countBy(allAttemptQuestions, (question) => question.attempt_id);
 
   return (
     <AdminPage profile={profile}>
@@ -142,17 +139,17 @@ export default async function InsightsPage() {
                   course: attempt.courses?.title || "",
                   score: attempt.score ?? null,
                   result: attempt.passed ? 1 : 0,
-                  questions: questionsByAttempt.get(attempt.id) || 0,
+                  questions: questionsByAttempt[attempt.id] || 0,
                   date: Date.parse(attempt.submitted_at || "") || null,
                   __tie: attempt.submitted_at || "",
                 },
                 cells: (
                 <>
                   <div className="cell-main"><Link className="profile-link" href={routes.profile(attempt.user_id)}>{personById.has(attempt.user_id) ? displayName(personById.get(attempt.user_id)) : "Team member"}</Link></div>
-                  <div className="attempt-table__course cell-meta"><span className="attempt-table__title">{attempt.courses?.title}</span>{!requiredIds.has(attempt.id) && <small className="attempt-optional"> · optional</small>}</div>
+                  <div className="attempt-table__course cell-meta"><span className="attempt-table__title">{attempt.courses?.title}</span>{!requiredAttemptIds.has(attempt.id) && <small className="attempt-optional"> · optional</small>}</div>
                   <div className="tp-mono cell-meta" data-label="Score">{attempt.score}%</div>
                   <div className="cell-side"><StatusBadge tone={attempt.passed ? "success" : "danger"}>{attempt.passed ? "Passed" : "Not passed"}</StatusBadge></div>
-                  <div className="tp-mono cell-hide">{questionsByAttempt.get(attempt.id) || 0}</div>
+                  <div className="tp-mono cell-hide">{questionsByAttempt[attempt.id] || 0}</div>
                   <div className="attempt-table__date cell-meta"><LocalDate value={attempt.submitted_at} /></div>
                   <div className="cell-action"><Link href={routes.attempt(attempt.user_id, attempt.id)} className="tp-btn tp-btn-ghost attempt-review-link">Review</Link></div>
                 </>

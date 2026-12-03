@@ -1,6 +1,7 @@
 import Link from "next/link";
 import BigTick from "@/components/BigTick";
 import StatusBadge from "@/components/StatusBadge";
+import { routes } from "@/lib/routes";
 
 // The cover colour matches the badge: grey not started, orange in progress, red not passed, green done.
 function coverTone({ complete, attempted, enrolled }) {
@@ -9,7 +10,6 @@ function coverTone({ complete, attempted, enrolled }) {
   if (enrolled) return "progress";
   return "new";
 }
-import { routes } from "@/lib/routes";
 
 function statusLabel({ complete, attempted, enrolled, locked }) {
   if (complete) return "Completed";
@@ -69,7 +69,7 @@ function CourseRow({ course, tone, status, action, materialDone, reviewHref }) {
       </div>
     );
   }
-  const certificate = action.label === "View certificate";
+  const certificate = action.kind === "certificate";
   return (
     <div className={`course-row course-row--${tone} is-split`}>
       <div className="course-row__main">
@@ -110,7 +110,7 @@ function Step({ number, title, state }) {
 
 // The one thing to do next on this course, as a button.
 function nextAction({ course, enrolled, readingComplete, complete, attempted, certificateId, locked }) {
-  if (complete) return certificateId ? { href: routes.certificate(certificateId), label: "View certificate" } : null;
+  if (complete) return certificateId ? { kind: "certificate", href: routes.certificate(certificateId), label: "View certificate" } : null;
   if (!enrolled) return { href: routes.read(course.id), label: "Start course" };
   // Out of attempts: the material stays open, the assessment waits for an admin.
   if (locked) return { href: routes.read(course.id), label: "Review course material" };
@@ -153,7 +153,7 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
   return (
     <>
     <article className={complete ? "tp-card course-card course-card--passed" : "tp-card course-card"}>
-      <div className={`course-card__cover course-card__cover--${coverTone({ complete, attempted, enrolled })}`}>
+      <div className={`course-card__cover course-card__cover--${tone}`}>
         <h3 className="tp-display course-card__title">{course.title}</h3>
         {complete
           ? <BigTick size={48} label="Course completed" />

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import CourseAccessChoice from "@/components/CourseAccessChoice";
 import Notice from "@/components/Notice";
 import { confirmAction } from "@/components/ConfirmDialog";
 import { EVERYONE_WARNING, courseAccessFields, needsEveryoneConfirm } from "@/lib/course-access";
 import { COURSE_PDF_BUCKET, MAX_PDF_BYTES, deckFileError, megabytes, titleFromFileName, uploadCourseDeck } from "@/lib/course-materials";
-import { friendlyDbError } from "@/lib/db";
+import useMutation from "@/hooks/useMutation";
 import {
   DEFAULT_GENERATION_COUNTS,
   FREE_PDF_PARSER_LIMIT_TEXT,
@@ -37,8 +37,9 @@ export default function CourseFormClient() {
   const [course, setCourse] = useState(initialCourse);
   const [pdfs, setPdfs] = useState([]);
   const [counts, setCounts] = useState(DEFAULT_GENERATION_COUNTS);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const { run, busy, error, setError } = useMutation();
+  const [navigating, startNavigation] = useTransition();
+  const saving = Boolean(busy) || navigating;
 
   // Suggestions are generated from the first deck, which the free PDF parser must accept.
   const pdf = pdfs[0];
@@ -53,20 +54,17 @@ export default function CourseFormClient() {
     setCounts((current) => ({ ...current, [kind]: value }));
   }
 
-  // Uploads every chosen PDF and returns the deck rows to insert, plus the stored paths.
+  // Uploads every chosen PDF at once and returns the deck rows to insert (in the chosen order)
+  // plus the stored paths. If any upload fails, the ones that worked are removed again.
   async function uploadDecks(code) {
-    const decks = [];
-    const paths = [];
-    try {
-      for (const file of pdfs) {
-        const { path, pdfUrl } = await uploadCourseDeck(supabase, code, file);
-        paths.push(path);
-        decks.push({ position: decks.length + 1, title: titleFromFileName(file.name), pdf_url: pdfUrl });
-      }
-    } catch (uploadError) {
+    const results = await Promise.allSettled(pdfs.map((file) => uploadCourseDeck(supabase, code, file)));
+    const paths = results.flatMap((result) => (result.status === "fulfilled" ? [result.value.path] : []));
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) {
       await removeStoredFiles(supabase, COURSE_PDF_BUCKET, paths);
-      throw uploadError;
+      throw failed.reason;
     }
+    const decks = results.map((result, index) => ({ title: titleFromFileName(pdfs[index].name), pdf_url: result.value.pdfUrl }));
     return { decks, paths };
   }
 
@@ -100,38 +98,28 @@ export default function CourseFormClient() {
       }
     }
 
-    setError("");
-    setSaving(true);
-    let uploadedPaths = [];
-    let createdId;
-    try {
+    const { access, read_minutes: readMinutes, ...fields } = course;
+    const createdId = await run("create", async () => {
       const { decks, paths } = await uploadDecks(code);
-      uploadedPaths = paths;
-
-      const { access, read_minutes: readMinutes, ...fields } = course;
-      const { data: created, error: insertError } = await supabase.from("courses").insert({
-        ...fields,
-        ...courseAccessFields(access),
-        code,
-        title: course.title.trim(),
-        description: course.description.trim() || null,
-        pass_threshold: Number(course.pass_threshold),
-        read_seconds: Math.round(Number(readMinutes) * 60),
-      }).select("id").single();
-      if (insertError) throw insertError;
-      createdId = created.id;
-      if (decks.length) {
-        const { error: deckError } = await supabase.from("course_materials").insert(decks.map((deck) => ({ ...deck, course_id: created.id })));
-        if (deckError) throw deckError;
-      }
-      router.push(nextPage(created.id));
-      router.refresh();
-    } catch (cause) {
-      if (createdId) await supabase.from("courses").delete().eq("id", createdId);
-      await removeStoredFiles(supabase, COURSE_PDF_BUCKET, uploadedPaths);
-      setError(friendlyDbError(cause, { duplicate: `A course with the code ${code} already exists.`, fallback: cause?.message || "Could not create the course. Please try again." }));
-      setSaving(false);
-    }
+      // The course and its PDFs are inserted in one transaction (migration 022), so a failure
+      // leaves nothing behind except the uploaded files, which are removed here.
+      const result = await supabase.rpc("create_course", {
+        p_course: {
+          ...fields,
+          ...courseAccessFields(access),
+          code,
+          title: course.title.trim(),
+          description: course.description.trim(),
+          pass_threshold: Number(course.pass_threshold),
+          read_seconds: Math.round(Number(readMinutes) * 60),
+        },
+        p_materials: decks,
+      });
+      if (result.error) await removeStoredFiles(supabase, COURSE_PDF_BUCKET, paths);
+      return result;
+    }, { duplicate: `A course with the code ${code} already exists.`, fallback: "Could not create the course. Please try again." });
+    // The button keeps saying "Creating…" until the next page has loaded.
+    if (createdId) startNavigation(() => router.push(nextPage(createdId)));
   }
 
   return (

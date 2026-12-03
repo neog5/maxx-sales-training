@@ -7,8 +7,9 @@ import { friendlyDbError } from "@/lib/db";
 //   const { run, busy, error } = useMutation();
 //   await run("save", () => supabase.from("x").update(...), { duplicate: "Name taken." });
 // The action returns a Supabase result; `run` resolves to its data, or null on failure.
-// Pass { refresh: true } to re-render the server component afterwards (only when the page
-// reads that data from props rather than local state).
+// Pass { refresh: true } to re-render the server component after a successful change (only
+// when the page reads that data from props rather than local state), or { refresh: "always" }
+// to refresh after a failure too, for changes that can be partly saved.
 export default function useMutation({ refresh = false } = {}) {
   const router = useRouter();
   const [busy, setBusy] = useState(null);
@@ -17,19 +18,21 @@ export default function useMutation({ refresh = false } = {}) {
   const run = useCallback(async (label, action, messages) => {
     setBusy(label);
     setError("");
+    let succeeded = false;
     try {
       const { data, error: actionError } = (await action()) || {};
       if (actionError) {
         setError(friendlyDbError(actionError, messages));
         return null;
       }
-      if (refresh) router.refresh();
+      succeeded = true;
       return data ?? true;
     } catch (thrown) {
-      setError(thrown?.message || "Something went wrong. Please try again.");
+      if (thrown?.name !== "AbortError") setError(thrown?.message || "Something went wrong. Please try again.");
       return null;
     } finally {
       setBusy(null);
+      if (refresh === "always" || (refresh && succeeded)) router.refresh();
     }
   }, [refresh, router]);
 

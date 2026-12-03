@@ -12,6 +12,8 @@ const ZOOM_STEP = 0.25;
 const PINCH_SETTLE_MS = 220;
 // Keep each page canvas within what browsers draw reliably (and within memory) at high zoom.
 const MAX_CANVAS_SIDE = 4096;
+// Visibility steps for working out which page is being read.
+const TRACK_THRESHOLDS = Array.from({ length: 51 }, (_, index) => index / 50);
 const noSubscribe = () => () => {};
 const clampZoom = (value) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 // The + and − buttons move between 25% steps, so after a pinch they land back on round numbers.
@@ -28,12 +30,14 @@ function ToolbarButton({ children, className = "", ...props }) {
 export default function PdfReader({ url, title, onPageChange, fullscreenPanel = null, fullscreenStatus = "" }) {
   const scrollRef = useRef(null);
   const pagesRef = useRef(null);
-  const renderRunRef = useRef(0);
+  const builtPagesRef = useRef(null);
   const currentPageRef = useRef(1);
   const panRef = useRef(null);
   const [status, setStatus] = useState(url ? "loading" : "empty");
   const [error, setError] = useState("");
   const [pdfDocument, setPdfDocument] = useState(null);
+  const [loadedPages, setLoadedPages] = useState(null);
+  const [readerWidth, setReaderWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const [isPanning, setIsPanning] = useState(false);
@@ -46,8 +50,8 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
   );
   const [isFullscreen, setIsFullscreen] = useState(false);
   const pageCount = pdfDocument?.numPages || 0;
+  const pages = loadedPages?.pdfDocument === pdfDocument ? loadedPages.pages : null;
   const sidePanel = isFullscreen && fullscreenPanel ? fullscreenPanel : null;
-  const hasSidePanel = Boolean(sidePanel);
 
   // Fullscreen uses the browser's own API (Esc also exits). It's for laptops and tablets:
   // phones hide the whole toolbar, since the reader already fills the screen there.
@@ -100,11 +104,36 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
     loadPdf();
     return () => {
       cancelled = true;
-      renderRunRef.current += 1;
       setPdfDocument(null);
       loadingTask?.destroy();
     };
   }, [url, reloadKey]);
+
+  // Every page's size is needed up front so the placeholders hold the full scroll height.
+  useEffect(() => {
+    if (!pdfDocument) return;
+    let cancelled = false;
+    const numbers = Array.from({ length: pdfDocument.numPages }, (_, index) => index + 1);
+    Promise.all(numbers.map((number) => pdfDocument.getPage(number))).then(
+      (list) => { if (!cancelled) setLoadedPages({ pdfDocument, pages: list }); },
+      (cause) => {
+        if (cancelled) return;
+        setError(cause.message || "The PDF could not be loaded.");
+        setStatus("error");
+      },
+    );
+    return () => { cancelled = true; };
+  }, [pdfDocument]);
+
+  // Pages fit the reader's width, so they're re-fitted when it changes (window resize, phone
+  // rotation, full screen, the question panel). Height changes are ignored.
+  useEffect(() => {
+    const reader = scrollRef.current;
+    if (!reader) return;
+    const observer = new ResizeObserver(() => setReaderWidth(Math.round(reader.clientWidth)));
+    observer.observe(reader);
+    return () => observer.disconnect();
+  }, [url]);
 
   // Zooming keeps the spot being looked at in place. An anchor is a point on a page (as a
   // fraction of the page) and where it sits in the reader's view; after the pages change size
@@ -142,93 +171,154 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
     reader.scrollTop += rect.top - box.top + anchor.y * rect.height - anchor.fy;
   }
 
-  // Draws the pages. The first time, empty placeholders of the right size go in, then each page
-  // is drawn. When the zoom or the reader's width changes, the pages already there are resized
-  // in place (their old drawing stretched for a moment), the view is put back on the same spot,
-  // and the pages are re-drawn sharply, starting with the one being read and working outwards.
-  // Nothing is emptied, so the scroll position (and the page count) never jumps back to page 1.
+  // Lays out and draws the pages. The first time, empty placeholders of the right size go in.
+  // When the zoom or the reader's width changes, the pages already there are resized in place
+  // (their old drawing stretched for a moment) and the view is put back on the same spot, so the
+  // scroll position never jumps back to page 1. Only pages within about a screen of the view
+  // are drawn; pages further away are emptied to save memory and drawn again on the way back.
   const captureAnchorEvent = useEffectEvent(captureAnchor);
   const applyAnchorEvent = useEffectEvent(applyAnchor);
+  const selectPageEvent = useEffectEvent((pageNumber) => selectPage(pageNumber));
+  const renderFailed = useEffectEvent((cause) => {
+    setError(cause.message || "The PDF could not be rendered.");
+    setStatus("error");
+  });
   useEffect(() => {
-    if (!pdfDocument) return;
-    const run = ++renderRunRef.current;
+    const pageContainer = pagesRef.current;
+    const reader = scrollRef.current;
+    if (!pages || !readerWidth || !pageContainer || !reader) return;
 
-    async function renderPdf() {
-      const pageContainer = pagesRef.current;
-      const reader = scrollRef.current;
-      if (!pageContainer || !reader) return;
-      const resizing = pageContainer.children.length === pdfDocument.numPages;
-      const anchor = resizing ? (anchorRef.current || captureAnchorEvent()) : null;
-      anchorRef.current = null;
-      if (!resizing) {
-        setStatus("loading");
-        setError("");
-        pageContainer.replaceChildren();
+    const rebuilding = builtPagesRef.current !== pages;
+    const anchor = rebuilding ? null : (anchorRef.current || captureAnchorEvent());
+    anchorRef.current = null;
+    if (rebuilding) {
+      pageContainer.replaceChildren();
+      builtPagesRef.current = pages;
+    }
+    const gutter = readerWidth < 600 ? 24 : 56;
+    const availableWidth = Math.max(readerWidth - gutter, 280);
+    const viewports = pages.map((page) => page.getViewport({ scale: (availableWidth / page.getViewport({ scale: 1 }).width) * zoom }));
+
+    // Size every page first: new blank placeholders, or the existing pages stretched.
+    pageContainer.style.transform = "";
+    const elements = viewports.map((viewport, index) => {
+      let pageElement = pageContainer.children[index];
+      if (!pageElement) {
+        pageElement = document.createElement("section");
+        pageElement.dataset.page = index + 1;
+        pageElement.className = "pdf-page";
+        pageElement.setAttribute("aria-label", `Page ${index + 1} of ${pages.length}`);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 0;
+        const pageLabel = document.createElement("span");
+        pageLabel.className = "pdf-page-label";
+        pageLabel.textContent = `${index + 1}`;
+        pageElement.append(canvas, pageLabel);
+        pageContainer.append(pageElement);
       }
-      const gutter = reader.clientWidth < 600 ? 24 : 56;
-      const availableWidth = Math.max(reader.clientWidth - gutter, 280);
+      const canvas = pageElement.querySelector("canvas");
+      canvas.style.width = `${Math.floor(viewport.width)}px`;
+      canvas.style.height = `${Math.floor(viewport.height)}px`;
+      return pageElement;
+    });
+    if (anchor) applyAnchorEvent(anchor);
+    setStatus("ready");
 
-      try {
-        const layout = [];
-        for (let number = 1; number <= pdfDocument.numPages; number += 1) {
-          const page = await pdfDocument.getPage(number);
-          if (renderRunRef.current !== run) return;
-          const baseViewport = page.getViewport({ scale: 1 });
-          layout.push({ page, viewport: page.getViewport({ scale: (availableWidth / baseViewport.width) * zoom }) });
-        }
+    // Pages drawn at this size, and drawings in progress. A finished drawing replaces the old
+    // canvas, so a page isn't blank while it's redrawn.
+    const drawn = new Set();
+    const tasks = new Map();
+    let stopped = false;
 
-        // Size every page first: new blank placeholders, or the existing pages stretched.
-        pageContainer.style.transform = "";
-        layout.forEach(({ viewport }, index) => {
-          let pageElement = pageContainer.children[index];
-          if (!pageElement) {
-            pageElement = document.createElement("section");
-            pageElement.dataset.page = index + 1;
-            pageElement.className = "pdf-page";
-            pageElement.setAttribute("aria-label", `Page ${index + 1} of ${pdfDocument.numPages}`);
-            const pageLabel = document.createElement("span");
-            pageLabel.className = "pdf-page-label";
-            pageLabel.textContent = `${index + 1}`;
-            pageElement.append(document.createElement("canvas"), pageLabel);
-            pageContainer.append(pageElement);
+    function draw(number) {
+      if (drawn.has(number) || tasks.has(number)) return;
+      const page = pages[number - 1];
+      const viewport = viewports[number - 1];
+      const outputScale = Math.min(window.devicePixelRatio || 1, 2, MAX_CANVAS_SIDE / Math.max(viewport.width, viewport.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width * outputScale);
+      canvas.height = Math.floor(viewport.height * outputScale);
+      canvas.style.width = `${Math.floor(viewport.width)}px`;
+      canvas.style.height = `${Math.floor(viewport.height)}px`;
+      const task = page.render({ canvasContext: canvas.getContext("2d"), viewport, transform: outputScale === 1 ? null : [outputScale, 0, 0, outputScale, 0, 0] });
+      tasks.set(number, task);
+      task.promise.then(
+        () => {
+          if (stopped || tasks.get(number) !== task) {
+            canvas.width = canvas.height = 0;
+            return;
           }
-          const canvas = pageElement.querySelector("canvas");
-          canvas.style.width = `${Math.floor(viewport.width)}px`;
-          canvas.style.height = `${Math.floor(viewport.height)}px`;
-        });
-        if (anchor) applyAnchorEvent(anchor);
-        setStatus("ready");
-
-        // Then draw them sharply, nearest the page being read first. Each finished drawing
-        // replaces the old one, so a page is never blank while it's redrawn.
-        const first = Math.min(Math.max(Number(anchor?.page) || currentPageRef.current, 1), layout.length);
-        const order = layout.map((_, index) => index + 1).sort((a, b) => Math.abs(a - first) - Math.abs(b - first) || a - b);
-        for (const number of order) {
-          const { page, viewport } = layout[number - 1];
-          const outputScale = Math.min(window.devicePixelRatio || 1, 2, MAX_CANVAS_SIDE / Math.max(viewport.width, viewport.height));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.floor(viewport.width * outputScale);
-          canvas.height = Math.floor(viewport.height * outputScale);
-          canvas.style.width = `${Math.floor(viewport.width)}px`;
-          canvas.style.height = `${Math.floor(viewport.height)}px`;
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport, transform: outputScale === 1 ? null : [outputScale, 0, 0, outputScale, 0, 0] }).promise;
-          if (renderRunRef.current !== run) return;
-          pageContainer.children[number - 1]?.querySelector("canvas")?.replaceWith(canvas);
-        }
-      } catch (cause) {
-        if (renderRunRef.current === run) {
-          setError(cause.message || "The PDF could not be rendered.");
-          setStatus("error");
-        }
-      }
+          tasks.delete(number);
+          drawn.add(number);
+          const old = elements[number - 1].querySelector("canvas");
+          old.replaceWith(canvas);
+          old.width = old.height = 0;
+        },
+        (cause) => {
+          canvas.width = canvas.height = 0;
+          if (tasks.get(number) === task) tasks.delete(number);
+          if (stopped || cause?.name === "RenderingCancelledException") return;
+          renderFailed(cause);
+        },
+      );
     }
 
-    renderPdf();
+    function release(number) {
+      tasks.get(number)?.cancel();
+      tasks.delete(number);
+      drawn.delete(number);
+      const canvas = elements[number - 1].querySelector("canvas");
+      if (canvas.width || canvas.height) canvas.width = canvas.height = 0;
+      // Waits for a cancelled drawing to stop before freeing the page's data.
+      pages[number - 1].cleanup();
+    }
+
+    // Draws pages within a screen of the view, nearest the page being read first.
+    const near = new Set();
+    const renderObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const number = Number(entry.target.dataset.page);
+        if (entry.isIntersecting) {
+          near.add(number);
+        } else {
+          near.delete(number);
+          release(number);
+        }
+      }
+      const first = currentPageRef.current;
+      [...near]
+        .sort((a, b) => Math.abs(a - first) - Math.abs(b - first) || a - b)
+        .forEach(draw);
+    }, { root: reader, rootMargin: "100% 100%" });
+
+    // The page being read is the one taking up most of the view. When several fit whole, the
+    // middle one counts, as the old midpoint check did.
+    const visible = new Map();
+    const pageObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const number = Number(entry.target.dataset.page);
+        if (entry.isIntersecting) visible.set(number, entry.intersectionRect.height);
+        else visible.delete(number);
+      }
+      if (!visible.size) return;
+      const most = Math.max(...visible.values());
+      const leading = [...visible.keys()].filter((number) => visible.get(number) >= most - 1).sort((a, b) => a - b);
+      selectPageEvent(leading[Math.floor((leading.length - 1) / 2)]);
+    }, { root: reader, threshold: TRACK_THRESHOLDS });
+
+    for (const element of elements) {
+      renderObserver.observe(element);
+      pageObserver.observe(element);
+    }
+
     return () => {
-      if (renderRunRef.current === run) renderRunRef.current += 1;
+      stopped = true;
+      renderObserver.disconnect();
+      pageObserver.disconnect();
+      for (const task of tasks.values()) task.cancel();
+      tasks.clear();
     };
-    // Full screen and the question panel change the reader's width, so pages are re-rendered to fit.
-  }, [pdfDocument, zoom, isFullscreen, hasSidePanel]);
+  }, [pages, zoom, readerWidth]);
 
   // Pinch to zoom: a trackpad pinch arrives as a wheel event with ctrlKey (Chrome, Edge, Firefox,
   // Safari), a touch screen pinch as two touches. While the gesture runs the pages are scaled with
@@ -313,24 +403,6 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
     currentPageRef.current = pageNumber;
     setCurrentPage(pageNumber);
     onPageChange(pageNumber);
-  }
-
-  function trackPage() {
-    const reader = scrollRef.current;
-    const pages = pagesRef.current?.children;
-    if (!reader || !pages?.length) return;
-    const readerMidpoint = reader.scrollTop + reader.clientHeight / 2;
-    let closest = pages[0];
-    let distance = Infinity;
-    Array.from(pages).forEach((page) => {
-      const midpoint = page.offsetTop + page.offsetHeight / 2;
-      const nextDistance = Math.abs(midpoint - readerMidpoint);
-      if (nextDistance < distance) {
-        closest = page;
-        distance = nextDistance;
-      }
-    });
-    selectPage(Number(closest.dataset.page));
   }
 
   function scrollToPage(pageNumber, behavior = "smooth") {
@@ -423,7 +495,6 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
       <div
         ref={scrollRef}
         className={`pdf-scroll-region ${zoom > 1 ? "is-pannable" : ""} ${isPanning ? "is-panning" : ""}`}
-        onScroll={trackPage}
         onPointerDown={startPan}
         onPointerMove={panDocument}
         onPointerUp={stopPan}

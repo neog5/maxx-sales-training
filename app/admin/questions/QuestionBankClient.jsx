@@ -26,8 +26,9 @@ async function requestSuggestions({ courseId, materialId, counts, signal }) {
     body: JSON.stringify({ courseId, materialId, readingCount: Number(counts.reading), mainCount: Number(counts.main) }),
     signal,
   });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error || "Could not generate question suggestions.");
+  // A proxy timeout returns an HTML page, not JSON, so the body is read with a fallback.
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || (response.status >= 500 ? "The suggestion service didn’t answer in time. Try again, or ask for fewer questions." : "Could not generate question suggestions."));
   return payload.questions;
 }
 
@@ -61,9 +62,11 @@ export default function QuestionBankClient({ course, materials = [], initialQues
   // `number` keeps each deck's place in the full reading order, videos included.
   const pdfMaterials = materials.map((material, index) => ({ ...material, number: index + 1 })).filter((material) => !isVideo(material));
   const supabase = createClient();
-  const saver = useMutation();
-  const importer = useMutation();
-  const deleter = useMutation();
+  // The list updates here straight away; the refresh brings the course header's counts and
+  // the Overview tab's per-PDF counts up to date too.
+  const saver = useMutation({ refresh: true });
+  const importer = useMutation({ refresh: true });
+  const deleter = useMutation({ refresh: true });
   const [questions, setQuestions] = useState(initialQuestions);
   const [draft, setDraft] = useState(null);
   // Phones: the AI suggestions card stays folded until asked for (globals.css).
@@ -90,9 +93,6 @@ export default function QuestionBankClient({ course, materials = [], initialQues
     setImageFile(null);
     setEditingId(questionId);
     saver.setError("");
-    // The editor opens below the AI panel (or inside the list), often off screen on phones:
-    // bring it into view once it has rendered.
-    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(".question-editor")?.scrollIntoView({ behavior: "smooth", block: "start" })));
   }
 
   function closeEditor() {

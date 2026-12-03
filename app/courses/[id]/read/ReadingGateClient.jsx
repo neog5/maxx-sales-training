@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BackToCourses from "@/components/BackToCourses";
 import BigTick from "@/components/BigTick";
 import { shuffleOptions } from "@/lib/assessment";
-import { formatMinutes } from "@/lib/format";
+import { formatMinutes, plural } from "@/lib/format";
 import { isVideo } from "@/lib/course-materials";
 import { startReading } from "@/lib/queries";
 import { routes } from "@/lib/routes";
@@ -15,7 +15,6 @@ import Link from "next/link";
 import ReadingProgressCard from "./ReadingProgressCard";
 import VideoReader from "./VideoReader";
 
-const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 // What the learner has to do, shown above the reader.
 
 // The database picks the checkpoint questions, checks each answer and decides when the reading
@@ -94,7 +93,13 @@ export default function ReadingGateClient({ course, materials, review = false, c
     setOpenedVideos(data.watched_videos || []);
   }
 
+  // The first material is open from the start, so a video there counts right away.
+  const recordFirstVideo = useEffectEvent((session, opened) => {
+    if (isVideo(materials[0]) && !opened.includes(materials[0].id)) recordVideoOpened(session, materials[0]);
+  });
+
   // Once per mount: a ref, unlike state, survives React Strict Mode's second effect run.
+  // (start_reading reuses an open session, but two calls at once could each create one.)
   useEffect(() => {
     if (review || startedRef.current) return;
     startedRef.current = true;
@@ -105,13 +110,10 @@ export default function ReadingGateClient({ course, materials, review = false, c
         setAnsweredIds(data.questions.filter((question) => question.answered).map((question) => question.id));
         const opened = data.watched_videos || [];
         setOpenedVideos(opened);
-        // The first material is open from the start, so a video there counts right away.
-        if (isVideo(materials[0]) && !opened.includes(materials[0].id)) recordVideoOpened(data.session_id, materials[0]);
+        recordFirstVideo(data.session_id, opened);
       })
       .catch(() => setProgressError("Couldn’t start. Refresh the page."))
       .finally(() => setQuestionsLoading(false));
-    // Runs once per mount; recordVideoOpened only uses values fixed for this page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase, course.id, review]);
 
   // Counts time on the open deck until it has had its minimum.
@@ -241,16 +243,17 @@ export default function ReadingGateClient({ course, materials, review = false, c
         <Link href={routes.courses} className="reading-phonebar__back" aria-label="Back to courses">←</Link>
         <span className="reading-phonebar__title">{course.title}</span>
         {!review && (
-          <button type="button" className={`reading-phonebar__progress${done ? " is-done" : ""}`} aria-expanded={showProgress}
+          <button type="button" className={`reading-phonebar__progress${done ? " is-done" : ""}`} aria-expanded={showProgress} aria-controls="reading-progress-panel"
             aria-label={`Progress: ${leftLabel()}`} onClick={() => setShowProgress((open) => !open)}>
             {leftLabel()}
           </button>
         )}
-        {/* The Progress card, which sits beside the reader on bigger screens, drops down from here on phones. */}
+        {/* The Progress card, which sits beside the reader on bigger screens, drops down from here on
+            phones. A tap on it closes it again; the toggle above does the same from the keyboard. */}
         {showProgress && !review && (
-          <button type="button" className="reading-phonebar__panel" aria-label="Close progress" onClick={() => setShowProgress(false)}>
+          <div id="reading-progress-panel" className="reading-phonebar__panel" role="region" aria-label="Progress" onClick={() => setShowProgress(false)}>
             <ReadingProgressCard {...progress} />
-          </button>
+          </div>
         )}
       </div>
       <header className="reading-header">
@@ -342,7 +345,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
         {review ? (
           <>
             <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> Done</span>
-            <button type="button" className="tp-btn tp-btn-primary" onClick={() => router.push(reviewNext.href)}>{reviewNext.label}</button>
+            <Link href={reviewNext.href} className="tp-btn tp-btn-primary">{reviewNext.label}</Link>
           </>
         ) : (
           <>

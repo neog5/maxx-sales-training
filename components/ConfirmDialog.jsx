@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 // "Are you sure?" inside the app, instead of the browser's window.confirm() / prompt(): those
@@ -19,7 +19,10 @@ export function confirmAction(message, { confirmLabel = "OK", cancelLabel = "Can
     document.body.append(host);
     const root = createRoot(host);
     const opener = document.activeElement;
+    let done = false;
     function close(answer) {
+      if (done) return;
+      done = true;
       root.unmount();
       host.remove();
       opener?.focus?.();
@@ -29,38 +32,44 @@ export function confirmAction(message, { confirmLabel = "OK", cancelLabel = "Can
   });
 }
 
+// A native modal <dialog>: top layer, inert page behind, focus kept inside, Esc fires `cancel`.
 function ConfirmDialog({ message, confirmLabel, cancelLabel, danger, typeToConfirm, onClose }) {
+  const id = useId();
+  const dialogRef = useRef(null);
   const confirmRef = useRef(null);
   const inputRef = useRef(null);
   const [typed, setTyped] = useState("");
   const ready = !typeToConfirm || typed.trim().toUpperCase() === typeToConfirm.toUpperCase();
 
   useEffect(() => {
+    dialogRef.current?.showModal();
     (inputRef.current || confirmRef.current)?.focus();
-    const onKey = (event) => { if (event.key === "Escape") onClose(false); };
-    document.addEventListener("keydown", onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-    };
-  }, [onClose]);
+  }, []);
 
   return (
-    <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-describedby="confirm-dialog-message">
-      <button type="button" className="confirm-dialog__backdrop" aria-label={cancelLabel} tabIndex={-1} onClick={() => onClose(false)} />
+    <dialog
+      ref={dialogRef}
+      className="confirm-dialog"
+      role="alertdialog"
+      aria-labelledby={`${id}-action`}
+      aria-describedby={`${id}-message`}
+      onCancel={(event) => { event.preventDefault(); onClose(false); }}
+      // Browsers may close on Esc without a cancelable `cancel`; still answer false.
+      onClose={() => onClose(false)}
+      // The dialog fills the screen; a tap on it (not the box) is a tap outside.
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(false); }}
+    >
       <form className="confirm-dialog__box" onSubmit={(event) => { event.preventDefault(); if (ready) onClose(true); }}>
-        <p id="confirm-dialog-message">{message}</p>
+        <p id={`${id}-message`}>{message}</p>
         {typeToConfirm && (
           <input ref={inputRef} className="tp-input confirm-dialog__input" value={typed} onChange={(event) => setTyped(event.target.value)}
             placeholder={typeToConfirm} aria-label={`Type ${typeToConfirm} to confirm`} autoComplete="off" spellCheck={false} />
         )}
         <div className="confirm-dialog__actions">
           <button type="button" className="tp-btn tp-btn-ghost" onClick={() => onClose(false)}>{cancelLabel}</button>
-          <button ref={confirmRef} type="submit" className={`tp-btn ${danger ? "tp-btn-danger-solid" : "tp-btn-primary"}`} disabled={!ready}>{confirmLabel}</button>
+          <button ref={confirmRef} id={`${id}-action`} type="submit" className={`tp-btn ${danger ? "tp-btn-danger-solid" : "tp-btn-primary"}`} disabled={!ready}>{confirmLabel}</button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }
