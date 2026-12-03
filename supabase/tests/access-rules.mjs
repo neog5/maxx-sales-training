@@ -594,3 +594,71 @@ test("per-deck reading time (019): a deck's own time replaces the course's, and 
   await asOwner("update public.reading_sessions set started_at = now() - interval '12 minutes' where id = $1", [session]);
   assert.ok((await call(users.other, "public.finish_reading($1)", [session])).certificate_id);
 });
+
+test("WordPress progress (023): only admins read it, and nobody but the loader writes or claims it", { skip }, async () => {
+  const email = `wp.${randomUUID().slice(0, 8)}@test.invalid`;
+  await asOwner("insert into public.legacy_progress (email, wp_course_id, completed_at) values ($1, 1, now())", [email]);
+  assert.equal((await as(users.learner, "select * from public.legacy_progress where email = $1", [email])).rows.length, 0);
+  assert.equal((await as(users.admin, "select * from public.legacy_progress where email = $1", [email])).rows.length, 1);
+  assert.ok((await as(users.admin, "insert into public.legacy_progress (email, wp_course_id, completed_at) values ($1, 2, now())", [email])).error);
+  assert.equal((await as(users.admin, "update public.legacy_progress set score = 1 where email = $1", [email])).count, 0);
+  assert.match((await call(users.admin, "public.claim_legacy_progress($1)", [users.learner])).error, /permission denied/);
+  assert.match((await call(users.admin, "public.claim_legacy_progress_existing()")).error, /permission denied/);
+});
+
+test("WordPress progress (023): signing up turns it into records with the WordPress date", { skip }, async () => {
+  const quizCourse = await makeCourse({ optional: 5 });
+  const readingCourse = await makeCourse({ viewOnly: true, readSeconds: 600 });
+  const [quizCode, readingCode] = await Promise.all([quizCourse, readingCourse].map(async (id) =>
+    (await asOwner("select code from public.courses where id = $1", [id])).rows[0].code));
+  const email = `wp.${randomUUID().slice(0, 8)}@test.invalid`;
+  const add = (course, code, at, score) => asOwner(
+    "insert into public.legacy_progress (email, wp_course_id, course_code, completed_at, score) values ($1, $2, $3, $4, $5)",
+    [email, course, code, at, score]);
+  await add(1, quizCode, "2025-03-04T15:00:00Z", 85);
+  await add(2, readingCode, "2024-11-20T09:30:00Z", null);
+  await add(3, null, "2025-01-01T00:00:00Z", null);           // course not in this app
+  await add(4, "NOT-LOADED-YET", "2025-01-01T00:00:00Z", 90);  // waits for the course
+
+  const id = randomUUID();
+  await asOwner("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [id, email, { full_name: "WordPress Learner" }]);
+
+  const certificates = (await asOwner("select course_id, issued_at, certificate_number, recipient_name from public.certificates where user_id = $1 order by issued_at", [id])).rows;
+  assert.equal(certificates.length, 2);
+  assert.equal(certificates[0].course_id, readingCourse);
+  assert.equal(certificates[0].issued_at.toISOString(), "2024-11-20T09:30:00.000Z");
+  assert.match(certificates[0].certificate_number, /^MXO-2024-/);
+  assert.equal(certificates[1].course_id, quizCourse);
+  assert.equal(certificates[1].issued_at.toISOString(), "2025-03-04T15:00:00.000Z");
+  assert.equal(certificates[1].recipient_name, "WordPress Learner");
+
+  const attempt = (await asOwner("select score, passed, status from public.quiz_attempts where user_id = $1", [id])).rows;
+  assert.deepEqual(attempt, [{ score: 85, passed: true, status: "completed" }]);
+  const sessions = (await asOwner("select count(*)::int as n from public.reading_sessions where user_id = $1 and checkpoint_passed and completed_at is not null", [id])).rows[0].n;
+  assert.equal(sessions, 2);
+  // A full set of attempts is still left, and the learner sees both courses as their own history.
+  assert.equal(await call(id, "public.attempts_remaining($1, $2)", [id, quizCourse]), 3);
+  assert.equal((await as(id, "select count(*)::int as n from public.certificates")).rows[0].n, 2);
+
+  const results = (await asOwner("select wp_course_id, claimed_at is not null as claimed, result from public.legacy_progress where email = $1 order by wp_course_id", [email])).rows;
+  assert.deepEqual(results.map((row) => [row.wp_course_id, row.claimed, row.result]), [
+    [1, true, "claimed"], [2, true, "claimed"], [3, true, "kept: course not in this app"], [4, false, null],
+  ]);
+});
+
+test("WordPress progress (023): existing accounts are caught up once, and certificates aren't doubled", { skip }, async () => {
+  const course = await makeCourse({ viewOnly: true });
+  const code = (await asOwner("select code from public.courses where id = $1", [course])).rows[0].code;
+  const email = (await asOwner("select email from public.profiles where id = $1", [users.other])).rows[0].email;
+  const learnerEmail = (await asOwner("select email from public.profiles where id = $1", [users.learner])).rows[0].email;
+  const testCode = (await asOwner("select code from public.courses where id = $1", [ids.course])).rows[0].code;
+  await asOwner("insert into public.legacy_progress (email, wp_course_id, course_code, completed_at) values ($1, 10, $2, '2025-06-01Z')", [email, code]);
+  // The learner already passed this course here (see before()).
+  await asOwner("insert into public.legacy_progress (email, wp_course_id, course_code, completed_at, score) values ($1, 11, $2, '2025-06-01Z', 90)", [learnerEmail, testCode]);
+
+  assert.ok((await asOwner("select public.claim_legacy_progress_existing() as n")).rows[0].n >= 1);
+  assert.equal((await asOwner("select public.claim_legacy_progress_existing() as n")).rows[0].n, 0);
+  assert.equal((await asOwner("select count(*)::int as n from public.certificates where user_id = $1 and course_id = $2", [users.other, course])).rows[0].n, 1);
+  assert.equal((await asOwner("select result from public.legacy_progress where email = $1 and wp_course_id = 11", [learnerEmail])).rows[0].result, "skipped: already has a certificate");
+  assert.equal((await asOwner("select count(*)::int as n from public.quiz_attempts where user_id = $1 and course_id = $2", [users.learner, ids.course])).rows[0].n, 1);
+});

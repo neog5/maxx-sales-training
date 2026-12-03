@@ -48,6 +48,8 @@ RLS: read your own, or everyone if reports. Update your own (except `role`), or 
 
 **`invites`**: email addresses allowed to sign up. `email` (unique, lowercase), optional `group_id` to join on sign-up, `invited_by`, `invited_at`, and `accepted_at` / `accepted_by` once used. Admin-only. Unused invites can be deleted; used ones can't.
 
+**`legacy_progress`**: finished courses from the old WordPress portal, waiting by email (migration 023). `email`, `full_name`, `wp_user_id`, `wp_course_id`, `course_code` (null when the course isn't in this app), `completed_at`, `score` (courses with an assessment), and `claimed_at` / `claimed_by` / `result` once claimed. Admins read it; only the loader (service role) and the claim functions write it. See [WordPress import](../wordpress-import.md#carrying-over-learner-progress).
+
 ### Courses and content
 
 **`courses`**
@@ -162,6 +164,7 @@ Used inside the database:
 | `current_learner()`, `open_course(course)`, `reading_session_payload(session)` | Helpers for the reading and assessment functions: the signed-in user, the course if it can be worked on (visible, or an admin previewing, and not archived), and a session's questions without answers |
 | `is_admin()`, `is_super_admin()`, `can_view_reports()` | Role checks for policies. Always false for an archived person |
 | `is_active_user()` | The signed-in user has a profile that isn't archived. Used by the `active_users_only` restrictive policy on every table |
+| `claim_legacy_progress(user)`, `claim_legacy_progress_existing()` | Turn a person's waiting WordPress progress into a finished reading session and, for courses with an assessment, a passed attempt with the WordPress score; the certificate is dated when they finished on WordPress. The first runs on sign-up; the second (service role only) catches up existing accounts |
 | `send_email`, `email_invite` | Queue an email through Resend; the invite email |
 | `alert_setting`, `send_admin_alert`, `alert_profile_link`, `alert_html` | Admin email alerts; see [Operations](operations.md#admin-email-alerts) |
 
@@ -171,7 +174,7 @@ The reading and assessment functions are `security definer`: they run with the o
 
 | Table | Trigger | Does |
 |---|---|---|
-| `auth.users` | `on_auth_user_created` | Refuses emails without an invite; creates the profile as `learner`; marks the invite used and adds its training group |
+| `auth.users` | `on_auth_user_created` | Refuses emails without an invite; creates the profile as `learner`; marks the invite used and adds its training group; claims the person's WordPress progress |
 | `auth.users` | `on_auth_user_email_changed` | Copies the new email to the profile |
 | `profiles` | `prevent_profile_privilege_escalation` | Enforces who may change roles and who may archive |
 | `profiles` | `stamp_profile_archive` | Sets `archived_at`/`archived_by` from the server and real user |

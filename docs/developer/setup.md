@@ -39,6 +39,12 @@ For a **new** Supabase project, run these files in the SQL Editor, in this order
 | `supabase/migrations/015_course_audience.sql` | Who can see a course: hidden unless given to someone, or opened to everyone; optional assignments |
 | `supabase/migrations/016_remove_manager_role.sql` | Removes the manager role (learner, admin and super admin remain) |
 | `supabase/migrations/017_remove_certificate_expiry.sql` | Certificates no longer have an expiry date |
+| `supabase/migrations/018_reading_time_per_deck.sql` | Minimum reading time per PDF |
+| `supabase/migrations/019_everyone_required_and_deck_time.sql` | Courses can be required for everyone |
+| `supabase/migrations/020_invite_signup_link.sql` | Invite emails open the sign-up form |
+| `supabase/migrations/021_profile_self_edit.sql` | People can't edit their own profile |
+| `supabase/migrations/022_atomic_course_writes.sql` | Creating a course and reordering its material each happen in one transaction |
+| `supabase/migrations/023_wordpress_progress.sql` | WordPress progress waits by email and becomes training records on sign-up; switch to stop sign-up alerts |
 | `supabase/seed.sql` | Optional: one fictional sample course, `DEMO-101` |
 
 Skip the `*.undo.sql` files; they reverse a migration. For an **existing** database, run only the migrations it doesn't have yet. Never rerun `setup.sql` against a database that has data. See [Database changes](operations.md#database-changes).

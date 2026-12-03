@@ -64,7 +64,7 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 ### Phase 1 · Production Supabase (business account)
 
 6. Create the production project on the business account, on the **Pro** plan (needed for video storage), in the same region as dev.
-7. Build the schema: run `supabase/setup.sql`, `supabase/requested-changes.sql`, then every `supabase/migrations/NNN_*.sql` in order, from `001` to the newest (`022` at the time of writing). Don't run the `.undo.sql` files or `seed.sql`. `node scripts/build-schema.mjs` does all of this in order, with `SUPABASE_DB_URL` set in the shell only; it refuses to run on a project that already has the tables, and checks the buckets at the end. Then check that the buckets `course-pdfs`, `course-videos` and `question-images` exist, and that `course-pdfs` and `course-videos` are private.
+7. Build the schema: run `supabase/setup.sql`, `supabase/requested-changes.sql`, then every `supabase/migrations/NNN_*.sql` in order, from `001` to the newest (`023` at the time of writing). Don't run the `.undo.sql` files or `seed.sql`. `node scripts/build-schema.mjs` does all of this in order, with `SUPABASE_DB_URL` set in the shell only; it refuses to run on a project that already has the tables, and checks the buckets at the end. Then check that the buckets `course-pdfs`, `course-videos` and `question-images` exist, and that `course-pdfs` and `course-videos` are private.
 8. Point a scratch copy of `SUPABASE_DB_URL` at the new project and run `npm run test:db` once. It runs inside a transaction that is rolled back, so it leaves nothing behind. Then remove the scratch value.
 9. Storage → Settings: raise the global upload limit to **2 GB** (needs the Owner or Administrator role), or video uploads fail.
 10. Authentication → URL Configuration: Site URL `https://training.maxxorthoportal.com`. Add `https://training.maxxorthoportal.com/reset-password` to Redirect URLs.
@@ -81,13 +81,14 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 
 16. Sign up with your own address and [make the first super admin](operations.md#the-first-super-admin). Invite-only sign-up means the very first account needs the one-off step described there.
 17. Import the courses. Run `scripts/wp-import/load.mjs` against production with the production service-role key in your shell only (never in a file in the repo). Then upload the remaining decks and videos by hand. Every course starts as "Only the groups and people you give it to", so nobody sees anything yet.
+17a. Carry over WordPress progress: export it and run `scripts/wp-import/load-progress.mjs` against production, after the courses are in ([Carrying over learner progress](../wordpress-import.md#carrying-over-learner-progress)).
 18. Create the training groups, give each course to its groups (Required or Optional, or "Everyone"), and check every course's questions.
 
 ### Phase 4 · Go live
 
 19. Merge `dev` into `main` (only on the product owner's go-ahead). The push builds and deploys production.
 20. Smoke test on training.maxxorthoportal.com with a test learner you invite yourself: sign up from the invite email, finish one course to a certificate, check the admin emails arrive, then archive the test learner.
-21. Send the real invites (People → Invites), in batches by training group.
+21. Send the real invites (People → Invites), in batches by training group of 25–50, a few minutes apart, and check Resend's log between batches. For invite week, turn off the sign-up alert (`signup_alerts` = `off`, see [Operations](operations.md#admin-email-alerts)) and turn it back on afterwards.
 
 ### Phase 5 · After launch
 
