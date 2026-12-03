@@ -47,6 +47,13 @@ Setup, once per Supabase project:
 
    Change one later with `vault.update_secret` or Project Settings → Vault.
 
+**Switching off sign-up alerts** (for an invite day): with `signup_alerts` set to `off` in Vault, nobody is emailed "New sign-up"; invites and "Out of attempts" emails still go out (migration 023). Accepted invites show who has joined.
+
+```sql
+select vault.create_secret('off', 'signup_alerts');                                           -- stop
+select vault.update_secret((select id from vault.secrets where name = 'signup_alerts'), 'on'); -- restart
+```
+
 No emails are sent until `resend_api_key` is set. To check what Resend said about recent emails (kept about 6 hours):
 
 ```sql

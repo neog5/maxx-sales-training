@@ -63,7 +63,7 @@ Any of these can become a tested course later: untick "Reading only" on its admi
 
 ## Not imported
 
-9 LearnDash quizzes are not attached to any course: "Basic Science" (4 quizzes, 2 questions in total), two leftover copies of the Knee Anatomy quiz (14 questions each), "Primary Knee Tech Quiz" (empty), and two one-question acknowledgements (Smart Sheet Process, Surgeon Database With Hospital). Learner progress and completions are not imported either.
+9 LearnDash quizzes are not attached to any course: "Basic Science" (4 quizzes, 2 questions in total), two leftover copies of the Knee Anatomy quiz (14 questions each), "Primary Knee Tech Quiz" (empty), and two one-question acknowledgements (Smart Sheet Process, Surgeon Database With Hospital). Learner progress is carried over separately: see [Carrying over learner progress](#carrying-over-learner-progress).
 
 ## Google Slides decks
 
@@ -101,3 +101,25 @@ Multi-deck courses need migration `006_course_materials.sql`. The loader also ne
 3. `node scripts/wp-import/load.mjs .env.local --apply` to import. Add `--only KNEE-ANATOMY` to import a single course.
 
 Courses are created hidden (given to nobody); check each one, then give it to training groups or people, or open it to everyone, from its admin page. Rerunning is safe: courses are matched by code, decks by title and questions by text, and nothing that already exists is changed. Courses that are still waiting for a Slides PDF are skipped.
+
+## Carrying over learner progress
+
+People keep the courses they finished on WordPress (migration 023). Their progress is loaded by email into `legacy_progress` before they're invited, which sends nothing. When they sign up with that email, each finished course becomes a finished reading session and a certificate dated when they finished on WordPress; courses with an assessment also get a passed attempt with their WordPress score, and a full set of attempts stays available. Anyone who already has an account is caught up when the loader runs.
+
+What carries over, and what doesn't:
+
+- A course counts as finished if LearnDash marked it complete, or its quiz was passed (80%). The first passing attempt gives the date and score.
+- Courses started but not finished on WordPress start over. Failed quiz attempts aren't carried over.
+- A course with an assessment that LearnDash marked complete without a passing quiz result doesn't carry over (there's no score); the dry run lists these.
+- Business Conduct Standards (WP 202) completions are kept in `legacy_progress` with no course code; they become records only if that course is added later under a code and the rows are updated.
+- LearnDash dates have no time zone, so they're read as UTC (a few hours out at most).
+
+Steps (production, with a backup taken first):
+
+1. Export: sign in to WordPress as an admin, open the browser console, and paste `scripts/wp-import/export-progress.js`. It only reads. Move the downloaded `progress.json` to `tmp/wp-import/` (gitignored: it holds names and emails).
+2. Run migration 023.
+3. `node scripts/wp-import/load-progress.mjs <env file>`: dry run. It lists finished courses per course code, how many people already have an account, and what's left out and why. A course not loaded on the project yet is marked; its rows wait until it is.
+4. Beta first: `node scripts/wp-import/load-progress.mjs <env file> --apply --email a@maxxortho.com,b@maxxortho.com`. Check their profiles and certificates.
+5. Everyone: the same without `--email`. Rerunning is safe.
+
+To see what happened: `select result, count(*) from legacy_progress group by result` (null = still waiting for sign-up or for its course).
