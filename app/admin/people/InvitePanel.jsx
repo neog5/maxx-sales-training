@@ -3,6 +3,7 @@
 import { useState } from "react";
 import LocalDate from "@/components/LocalDate";
 import { confirmAction } from "@/components/ConfirmDialog";
+import { emailChoice } from "@/components/emailChoice";
 import { parseInviteEmails } from "@/lib/invites";
 import { createClient } from "@/lib/supabase/client";
 import useAdminMutation from "../useAdminMutation";
@@ -18,6 +19,7 @@ export default function InvitePanel({ invites, groups, existingEmails }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [groupId, setGroupId] = useState("");
+  const [sendEmails, setSendEmails] = useState(true);
   const groupNames = new Map(groups.map((group) => [group.id, group.name]));
 
   async function invite(event) {
@@ -33,10 +35,15 @@ export default function InvitePanel({ invites, groups, existingEmails }) {
       return;
     }
     const count = parsed.emails.length;
+    const people = count === 1 ? "person" : "people";
+    // Unticked, or over today's email limit: save the invites and the admin sends the link.
+    const send = sendEmails ? await emailChoice(supabase, {}, count) : false;
+    if (send === null) return;
+    const done = send ? `Invited ${count} ${people}.` : `Added ${count} ${people} without emailing. Sign-up link: ${window.location.origin}/login?signup=1`;
     const saved = await run(
       "invite",
-      () => supabase.from("invites").insert(parsed.emails.map((email) => ({ email, group_id: groupId || null }))),
-      { success: `Invited ${count} ${count === 1 ? "person" : "people"}. ${skipped}`.trim(), duplicate: "One of these addresses was just invited by someone else. Refresh and try again." }
+      () => supabase.from("invites").insert(parsed.emails.map((email) => ({ email, group_id: groupId || null, send_emails: send }))),
+      { success: `${done} ${skipped}`.trim(), duplicate: "One of these addresses was just invited by someone else. Refresh and try again." }
     );
     if (saved) setText("");
   }
@@ -72,8 +79,12 @@ export default function InvitePanel({ invites, groups, existingEmails }) {
                 {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
               </select>
             </label>
+            <label className="invite-panel__email">
+              <input type="checkbox" checked={sendEmails} onChange={(event) => setSendEmails(event.target.checked)} />
+              Email invites
+            </label>
             <button type="submit" className="tp-btn tp-btn-primary" disabled={Boolean(busy) || !text.trim()}>
-              {busy === "invite" ? "Inviting…" : "Send invites"}
+              {busy === "invite" ? "Saving…" : sendEmails ? "Send invites" : "Add invites"}
             </button>
           </form>
           {notices}
@@ -83,7 +94,7 @@ export default function InvitePanel({ invites, groups, existingEmails }) {
               <div key={entry.id} className="certificate-list__row">
                 <div>
                   <strong>{entry.email}</strong>
-                  <small>Invited <LocalDate value={entry.invited_at} />{entry.group_id && groupNames.has(entry.group_id) && <> · joins {groupNames.get(entry.group_id)}</>}</small>
+                  <small>Invited <LocalDate value={entry.invited_at} />{entry.send_emails === false && " · not emailed"}{entry.group_id && groupNames.has(entry.group_id) && <> · joins {groupNames.get(entry.group_id)}</>}</small>
                 </div>
                 <button type="button" className="tp-btn tp-btn-ghost" disabled={Boolean(busy)} onClick={() => withdraw(entry)}>
                   {busy === `withdraw-${entry.id}` ? "…" : "Withdraw"}

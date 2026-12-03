@@ -117,7 +117,9 @@ Only people you invite can create an account.
 2. Paste their email addresses. Optionally pick a training group they should join when they sign up.
 3. Click **Send invites**. Each person must sign up with exactly the address you invited.
 
-The list under the form shows invites nobody has used yet. Click **Withdraw** to cancel one.
+To send the invitation yourself (for example from Outlook), untick **Email invites** and click **Add invites**. The message after saving gives the sign-up link to send them; they choose **Create an account** with the address you added.
+
+The list under the form shows invites nobody has used yet, marked "not emailed" where you sent them yourself. Click **Withdraw** to cancel one.
 
 ### People list
 
@@ -163,7 +165,9 @@ You don't need to tell people about new training: they're emailed automatically 
 - **Add someone to a training group**: they get one email listing the group's courses they didn't already have. This includes people who sign up from an invite with a training group.
 - **Switch an optional course to Required**, **switch a course on** after giving it out, or make a course **Required for all**: the people affected are emailed.
 
-Nobody is emailed about a course they already had, already finished, or that is a draft or archived. If you're about to reorganise many existing people between groups and don't want emails to go out, ask whoever maintains the app to pause them first.
+Nobody is emailed about a course they already had, already finished, or that is a draft or archived.
+
+**Daily email limit.** The portal can send about 100 emails a day. If a change would email more people than are left for today (for example giving a course to a big group), you're asked first. Choose **Save without emails** to make the change anyway and tell people yourself, or **Cancel**. If you're about to reorganise many existing people between groups and don't want emails to go out, ask whoever maintains the app to pause them first.
 
 ## Super admins
 

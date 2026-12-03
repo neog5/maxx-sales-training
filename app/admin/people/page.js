@@ -17,7 +17,7 @@ export default async function PeoplePage({ searchParams }) {
       "completed attempts"
     ),
     fetchAll(() => supabase.rpc("required_courses").order("user_id").order("course_id"), "required courses"),
-    supabase.from("invites").select("id, email, group_id, invited_at").is("accepted_at", null).order("invited_at", { ascending: false }).then((result) => must(result, "invites")),
+    supabase.from("invites").select("id, email, group_id, invited_at, send_emails").is("accepted_at", null).order("invited_at", { ascending: false }).then((result) => must(result, "invites")),
     supabase.from("groups").select("id, name").order("name").then((result) => must(result, "training groups")),
   ]);
   // Only attempts on required courses count toward someone's status and performance.

@@ -68,8 +68,15 @@ Setup, once per Supabase project:
 | `reply_to_email` | Recommended | Where learners' replies go |
 | `signup_alerts` | Optional | `off` stops "New sign-up" emails |
 | `course_emails` | Optional | `off` stops "New course" emails to learners |
+| `daily_email_limit` | Optional | Emails a day before the app warns (default `100`, Resend's free plan). `none` on a paid plan |
 
-**Switching off course emails** (for example while moving many existing people between groups): set `course_emails` to `off`, make the changes, then set it back to `on`. Nothing is sent later for changes made while it was off.
+**The daily limit.** Resend's free plan sends 100 emails a day and refuses the rest. The app counts today's emails (`email_sends`) and, before a change that would go over, offers **Save without emails** (migration 025), so an admin doesn't need these switches for a one-off big change. Today's count: `select * from email_sends order by sent_on desc limit 7;`. After moving to a paid plan:
+
+```sql
+select vault.create_secret('none', 'daily_email_limit');
+```
+
+**Switching off course emails** (for example for invite week, or while moving many existing people between groups): set `course_emails` to `off`, make the changes, then set it back to `on`. Nothing is sent later for changes made while it was off.
 
 ```sql
 select vault.create_secret('off', 'course_emails');                                           -- stop (first time)

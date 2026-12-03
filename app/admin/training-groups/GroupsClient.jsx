@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { RequiredSelect, requiredMessage } from "@/components/AssignmentControls";
 import MemberList from "@/components/MemberList";
 import MultiPicker from "@/components/MultiPicker";
+import { emailChoice } from "@/components/emailChoice";
 import { plural } from "@/lib/format";
 import { byName } from "@/lib/people";
 import { courseItems, personItems } from "@/lib/picker-items";
@@ -101,7 +102,11 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
 
   async function addMembers(userIds) {
     const rows = userIds.map((userId) => ({ group_id: selectedId, user_id: userId }));
-    const added = await run("members", () => supabase.from("group_members").insert(rows),
+    // Joining emails them the group's courses; check that fits today's emails.
+    const courseIds = assignments.filter((assignment) => assignment.group_id === selectedId).map((assignment) => assignment.course_id);
+    const send = courseIds.length ? await emailChoice(supabase, { p_course_ids: courseIds, p_user_ids: userIds, p_required: false }) : true;
+    if (send === null) return false;
+    const added = await run("members", () => supabase.from("group_members").insert(rows.map((row) => ({ ...row, send_emails: send }))),
       { success: `Added ${plural(userIds.length, "person", "people")}.` });
     if (added) setMemberships((current) => [...current, ...rows]);
     return added;
@@ -114,16 +119,20 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
   }
 
   async function assignCourses(courseIds, required) {
+    const send = await emailChoice(supabase, { p_course_ids: courseIds, p_group_ids: [selectedId], p_required: required });
+    if (send === null) return false;
     const created = await run("courses", () => supabase
       .from("course_assignments")
-      .insert(courseIds.map((courseId) => ({ course_id: courseId, group_id: selectedId, required })))
+      .insert(courseIds.map((courseId) => ({ course_id: courseId, group_id: selectedId, required, send_emails: send })))
       .select("id, course_id, group_id, required"));
     if (created) setAssignments((current) => [...current, ...created]);
     return created;
   }
 
   async function setRequired(assignment, required) {
-    const saved = await run("courses", () => supabase.from("course_assignments").update({ required }).eq("id", assignment.id).select("id"),
+    const send = required ? await emailChoice(supabase, { p_course_ids: [assignment.course_id], p_group_ids: [selectedId] }) : true;
+    if (send === null) return;
+    const saved = await run("courses", () => supabase.from("course_assignments").update({ required, send_emails: send }).eq("id", assignment.id).select("id"),
       { success: requiredMessage(required) });
     if (saved) setAssignments((current) => current.map((row) => (row.id === assignment.id ? { ...row, required } : row)));
   }

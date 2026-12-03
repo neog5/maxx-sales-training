@@ -7,6 +7,7 @@ import Segmented from "@/components/Segmented";
 import MemberList from "@/components/MemberList";
 import MultiPicker from "@/components/MultiPicker";
 import { confirmAction } from "@/components/ConfirmDialog";
+import { emailChoice } from "@/components/emailChoice";
 import { EVERYONE_WARNING, courseAccess, courseAccessFields, needsEveryoneConfirm } from "@/lib/course-access";
 import { byName } from "@/lib/people";
 import { groupItems, personItems } from "@/lib/picker-items";
@@ -29,25 +30,36 @@ export default function CourseAccessPanel({ course, assignments, groups, people,
   const assignedPeopleList = assignedPeople.map((assignment) => peopleById.get(assignment.user_id)).filter(Boolean).sort(byName);
   const locked = archived || Boolean(busy);
 
+  // Changes that email people first check they fit in today's emails (emailChoice).
+  // Switching a draft on emails everyone it's given to.
   async function setAccess(next) {
     if (next === access) return;
     if (needsEveryoneConfirm(access, next) && !(await confirmAction(EVERYONE_WARNING, { confirmLabel: "Show to everyone" }))) return;
-    change("access", () => supabase.from("courses").update(courseAccessFields(next)).eq("id", course.id), { success: "Saved who can see this course." });
+    const send = access === "hidden" ? await emailChoice(supabase, { p_course_ids: [course.id], p_switch_on: true }) : true;
+    if (send === null) return;
+    change("access", () => supabase.from("courses").update({ ...courseAccessFields(next), send_emails: send }).eq("id", course.id), { success: "Saved who can see this course." });
   }
 
-  function setEveryoneRequired(required) {
-    change("access", () => supabase.from("courses").update(courseAccessFields("everyone", required)).eq("id", course.id),
+  async function setEveryoneRequired(required) {
+    const send = required ? await emailChoice(supabase, { p_course_ids: [course.id], p_everyone: true }) : true;
+    if (send === null) return;
+    change("access", () => supabase.from("courses").update({ ...courseAccessFields("everyone", required), send_emails: send }).eq("id", course.id),
       { success: required ? "Now required for everyone." : "Now optional for everyone." });
   }
 
-  function add(field, ids, required) {
+  async function add(field, ids, required) {
     const [one, many] = NOUNS[field];
-    return change("assign", () => supabase.from("course_assignments").insert(ids.map((id) => ({ course_id: course.id, [field]: id, required }))),
+    const send = await emailChoice(supabase, { p_course_ids: [course.id], [field === "group_id" ? "p_group_ids" : "p_user_ids"]: ids, p_required: required });
+    if (send === null) return false;
+    return change("assign", () => supabase.from("course_assignments").insert(ids.map((id) => ({ course_id: course.id, [field]: id, required, send_emails: send }))),
       { success: `Given to ${ids.length} ${ids.length === 1 ? one : many} as ${required ? "required" : "optional"}.` });
   }
 
-  function setRequired(assignment, required) {
-    return change("assign", () => supabase.from("course_assignments").update({ required }).eq("id", assignment.id),
+  async function setRequired(assignment, required) {
+    const target = assignment.group_id ? { p_group_ids: [assignment.group_id] } : { p_user_ids: [assignment.user_id] };
+    const send = required ? await emailChoice(supabase, { p_course_ids: [course.id], ...target }) : true;
+    if (send === null) return;
+    return change("assign", () => supabase.from("course_assignments").update({ required, send_emails: send }).eq("id", assignment.id),
       { success: requiredMessage(required) });
   }
 

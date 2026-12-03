@@ -782,3 +782,68 @@ test("help requests (024): sent as yourself, limited, and attempts only when loc
   assert.match((await as(users.learner, "insert into public.help_requests (kind, message) values ('question', 'Hi')")).error, /Too many/);
   assert.equal((await as(users.learner, "update public.help_requests set message = 'x'")).count, 0);
 });
+
+test("email choice (025): a change saved with send_emails = false emails nobody, and only that change", { skip }, async (t) => {
+  if (!await resendSetUp()) return t.skip("resend_api_key isn't in Vault");
+  await asOwner("delete from vault.secrets where name = 'course_emails'");
+  const course = await makeCourse({ audience: "assigned" });
+  const other = await makeCourse({ audience: "assigned" });
+  let mark = await queueMark();
+  await as(users.admin, "insert into public.course_assignments (course_id, user_id, send_emails) values ($1, $2, false)", [course, users.other]);
+  assert.equal((await queuedEmails(mark)).length, 0);
+  assert.equal((await asOwner("select send_emails from public.course_assignments where course_id = $1", [course])).rows[0].send_emails, true, "the flag doesn't stick");
+  // The next change emails as normal.
+  await as(users.admin, "insert into public.course_assignments (course_id, user_id) values ($1, $2)", [other, users.other]);
+  assert.equal((await queuedEmails(mark)).length, 1);
+
+  // Groups and courses too.
+  const group = (await asOwner("insert into public.groups (name) values ($1) returning id", [`Quiet ${randomUUID().slice(0, 6)}`])).rows[0].id;
+  const groupCourse = await makeCourse({ audience: "assigned" });
+  await asOwner("insert into public.course_assignments (course_id, group_id) values ($1, $2)", [groupCourse, group]);
+  mark = await queueMark();
+  await as(users.admin, "insert into public.group_members (group_id, user_id, send_emails) values ($1, $2, false)", [group, users.learner]);
+  const hidden = await makeCourse({ audience: "assigned" });
+  await asOwner("update public.courses set is_active = false where id = $1", [hidden]);
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2)", [hidden, users.learner]);
+  await as(users.admin, "update public.courses set is_active = true, send_emails = false where id = $1", [hidden]);
+  assert.equal((await queuedEmails(mark)).length, 0);
+});
+
+test("email choice (025): invites saved with send_emails = false aren't emailed, and today's emails are counted", { skip }, async (t) => {
+  if (!await resendSetUp()) return t.skip("resend_api_key isn't in Vault");
+  if (!(await asOwner("select public.alert_setting('portal_url') is not null as on")).rows[0].on) return t.skip("portal_url isn't in Vault");
+  const before = (await asOwner("select coalesce((select emails from public.email_sends where sent_on = (now() at time zone 'utc')::date), 0) as n")).rows[0].n;
+  const mark = await queueMark();
+  const quiet = [1, 2].map((n) => `quiet${n}.${randomUUID().slice(0, 6)}@test.invalid`);
+  await as(users.admin, "insert into public.invites (email, send_emails) select unnest($1::text[]), false", [quiet]);
+  assert.equal((await queuedEmails(mark)).length, 0);
+  assert.equal((await asOwner("select count(*)::int as n from public.invites where email = any($1) and not send_emails", [quiet])).rows[0].n, 2);
+
+  await as(users.admin, "insert into public.invites (email) values ($1)", [`loud.${randomUUID().slice(0, 6)}@test.invalid`]);
+  assert.equal((await queuedEmails(mark)).length, 1);
+  const preview = await call(users.admin, "public.email_preview()");
+  assert.equal(preview.sent_today, before + 1);
+});
+
+test("email choice (025): the preview counts who a change would email, for admins only", { skip }, async () => {
+  await asOwner("delete from vault.secrets where name = 'course_emails'");
+  const course = await makeCourse({ audience: "assigned" });
+  const group = (await asOwner("insert into public.groups (name) values ($1) returning id", [`Preview ${randomUUID().slice(0, 6)}`])).rows[0].id;
+  await asOwner("insert into public.group_members (group_id, user_id) values ($1, $2), ($1, $3), ($1, $4)", [group, users.learner, users.other, users.admin]);
+  // The admin already has it; the other person finished it.
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2)", [course, users.admin]);
+  await asOwner("insert into public.quiz_attempts (user_id, course_id, status, score, passed, submitted_at) values ($1, $2, 'completed', 100, true, now())", [users.other, course]);
+
+  assert.ok((await call(users.learner, "public.email_preview($1::uuid[])", [[course]])).error);
+  const give = await call(users.admin, "public.email_preview(p_course_ids => $1::uuid[], p_group_ids => $2::uuid[])", [[course], [group]]);
+  assert.equal(give.people, 1);
+  assert.ok("sent_today" in give && "daily_limit" in give);
+
+  await asOwner("update public.courses set is_active = false where id = $1", [course]);
+  assert.equal((await call(users.admin, "public.email_preview(p_course_ids => $1::uuid[], p_group_ids => $2::uuid[])", [[course], [group]])).people, 0, "a draft course emails nobody");
+  assert.equal((await call(users.admin, "public.email_preview(p_course_ids => $1::uuid[], p_switch_on => true)", [[course]])).people, 1, "switching on emails the admin it was given to");
+
+  await asOwner("select vault.create_secret('none', 'daily_email_limit')");
+  assert.equal((await call(users.admin, "public.email_preview()")).daily_limit, null);
+  await asOwner("delete from vault.secrets where name = 'daily_email_limit'");
+});

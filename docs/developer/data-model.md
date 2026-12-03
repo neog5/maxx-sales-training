@@ -128,6 +128,10 @@ One certificate per person per course (unique). Read your own (reports read all)
 
 **`training_reminders`**: one row per reminder email (`user_id`, `sent_by`, `sent_at`, `course_count`), written only by `send_training_reminders()`. Admins read it.
 
+**`email_sends`**: how many emails went out each day (`sent_on`, UTC date; `emails`), counted by `send_email_batch()` (migration 025). Admins read it. Used to warn before going over Resend's daily limit.
+
+**`send_emails`** (migration 025) on `course_assignments`, `group_members` and `courses`: write `false` with a change to make that one change email nobody. The `take_send_emails` trigger notes it for the rest of the change and saves the column as `true` again, so it always reads `true`. On `invites` it's kept: `false` means the invite was saved without emailing it.
+
 ### Audit
 
 **`audit_log`**: append-only (`prevent_audit_log_changes` raises on update and delete). Written only by triggers. Only admins can read it.
@@ -160,6 +164,7 @@ Called by the app with `.rpc()`:
 | `required_courses()` | `(user_id, course_id)` pairs everyone must complete: required direct and group assignments combined (optional ones don't count), active unarchived courses only. Admins get everyone; others get only their own rows. | Courses, Dashboard, Profile |
 | `create_course(p_course, p_materials)` | Inserts a course and its PDFs (`[{ title, pdf_url }]`, in order) in one transaction and returns the course id (migration 022). Runs as the caller, so the usual policies apply. | Add a course |
 | `reorder_course_materials(p_course_id, p_ids)` | Sets the order of a course's material in one transaction. `p_ids` must list every material of the course; otherwise it fails with "The course material changed" (migration 022). Runs as the caller. | Course material |
+| `email_preview(p_course_ids, p_user_ids, p_group_ids, p_everyone, p_required, p_switch_on)` | Admins only. How many people a change would email (same rules as the emails), plus `sent_today` and `daily_limit` (Vault `daily_email_limit`, default 100; null when `none`). Returns `{ people, sent_today, daily_limit }` (migration 025). | Course access, Training groups, Invites (`components/emailChoice.js`) |
 | `send_training_reminders(p_user_ids)` | Admins only. Emails each person the required courses they haven't finished, skipping anyone reminded in the last 20 hours, and logs each email in `training_reminders`. Returns `{ sent, recent, done }` (`done`: nothing left to remind about). At most 1000 people per call (migration 024). | Dashboard, Profile |
 
 Used inside the database:
@@ -192,6 +197,7 @@ The reading and assessment functions are `security definer`: they run with the o
 | `course_assignments` | `email_on_assignment_insert`, `email_on_assignment_required` | Course emails when a course is given to people or groups, or an optional one becomes required (statement-level, so a bulk add is one batch) |
 | `group_members` | `email_on_group_join` | Course emails to people added to a group, for the group's courses |
 | `courses` | `email_on_course_change` | Course emails when a course is switched on (to everyone it's given to) or becomes required for everyone |
+| `course_assignments`, `group_members`, `courses` | `take_send_emails` | A change written with `send_emails = false` sends no course email; the column is saved as `true` (migration 025) |
 | `help_requests` | `check_help_request`, `email_help_request` | Sets the sender and applies the limits; emails the message with reply-to set to the sender |
 | `profiles` | `alert_new_signup` | Emails admins "New sign-up: <name>" |
 | `courses` | `stamp_course_archive` | Sets `archived_at`/`archived_by` from the server and real user |

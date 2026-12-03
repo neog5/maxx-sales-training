@@ -145,6 +145,9 @@ Use real inboxes you can read. Check Resend → Emails if something doesn't arri
 | G10 | Learner | **Get help** → Ask an admin | Admins get **Question: <name>** |
 | G11 | Learner out of attempts | Locked course → **Ask for more attempts**, then again after reloading | Admins get **More attempts requested**; the second time shows "Admins notified" and sends nothing |
 | G12 | Learner | Send 6 *Get help* messages within an hour | The 6th says "Too many messages. Try again in an hour." |
+| G13 | Admin | Invite people with **Email invites** unticked | "Added N people without emailing" with the sign-up link; listed as "not emailed"; no email arrives; they can still sign up |
+| G14 | Admin | With `daily_email_limit` set to `1` in Vault, give a course to a group of 3 new people | Asked first; **Save without emails** gives the course and sends nothing; **Cancel** changes nothing. Remove the setting afterwards |
+| G15 | Admin | Same limit, add 3 people to a group that has courses | Same question before they're added |
 
 ### F. Layout
 
