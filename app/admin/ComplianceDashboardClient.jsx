@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import PersonIdentity from "@/components/PersonIdentity";
+import RemindButton from "@/components/RemindButton";
 import SearchField from "@/components/SearchField";
 import { SortHeader, compareDirected, useSortState } from "@/components/SortableTable";
 import { COMPLIANCE_LABELS, COMPLIANCE_STATUSES, complianceCsv } from "@/lib/compliance";
@@ -70,6 +71,9 @@ export default function ComplianceDashboardClient({ rows, groupSummaries, course
   const everyoneCompliant = rows.filter((row) => row.status === "compliant").length;
   const everyoneAssessed = rows.filter((row) => row.status !== "none").length;
 
+  // Everyone in the current list who still has required courses to finish.
+  const behindIds = filtered.filter((row) => row.status === "non_compliant").map((row) => row.id);
+
   function exportCsv() {
     const slug = (groupNames.get(group) || "everyone").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     downloadCsv(complianceCsv(filtered, ROLE_LABELS), `compliance-${slug}-${localDateStamp()}.csv`);
@@ -82,7 +86,10 @@ export default function ComplianceDashboardClient({ rows, groupSummaries, course
           <h1 className="tp-display">Dashboard</h1>
           <p>Compliant: every required course done.</p>
         </div>
-        <button type="button" className="tp-btn tp-btn-ghost" onClick={exportCsv} disabled={filtered.length === 0}>Export CSV</button>
+        <div className="dashboard-actions">
+          <RemindButton personIds={behindIds} label={`Remind ${behindIds.length} not compliant`} />
+          <button type="button" className="tp-btn tp-btn-ghost" onClick={exportCsv} disabled={filtered.length === 0}>Export CSV</button>
+        </div>
       </div>
 
       <section className="group-summary" aria-label="Compliance by training group">

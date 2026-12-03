@@ -45,6 +45,7 @@ For a **new** Supabase project, run these files in the SQL Editor, in this order
 | `supabase/migrations/021_profile_self_edit.sql` | People can't edit their own profile |
 | `supabase/migrations/022_atomic_course_writes.sql` | Creating a course and reordering its material each happen in one transaction |
 | `supabase/migrations/023_wordpress_progress.sql` | WordPress progress waits by email and becomes training records on sign-up; switch to stop sign-up alerts |
+| `supabase/migrations/024_learner_emails_and_help.sql` | Emails people when a course becomes theirs; admin reminders; *Get help* and *Ask for more attempts* messages; every email sent through Resend's batch endpoint |
 | `supabase/seed.sql` | Optional: one fictional sample course, `DEMO-101` |
 
 Skip the `*.undo.sql` files; they reverse a migration. For an **existing** database, run only the migrations it doesn't have yet. Never rerun `setup.sql` against a database that has data. See [Database changes](operations.md#database-changes).

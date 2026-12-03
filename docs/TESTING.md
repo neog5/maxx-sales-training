@@ -114,7 +114,7 @@ Result key: ✅ pass · ❌ fail · ⏭ not run.
 | D6 | Admin | Click each column title on the Dashboard, then again | Sorts by that column, then reverses; people with no value stay at the bottom |
 | D7 | Admin | Same on Courses, the Insights attempt log and a profile's attempts | Each sorts the same way |
 | D8 | Admin (with no courses given to them) | Open Courses (the learner page) | Only courses open to everyone or already started show, not every course |
-| D9 | Learner with 3 failed attempts on a course | Open Courses | That course shows **Locked**, "Out of attempts. Ask your admin for more.", and its button opens the material |
+| D9 | Learner with 3 failed attempts on a course | Open Courses | That course shows **Locked**, "Out of attempts", **Ask for more attempts**, and its main button opens the material |
 
 ### E. Learner experience
 
@@ -126,6 +126,25 @@ Result key: ✅ pass · ❌ fail · ⏭ not run.
 | E4 | Learner | Open a course's reading | The PDF loads (through a signed link) |
 | E5 | Visitor | Open a deck's old public address (`…/object/public/course-pdfs/…`) in a private window | Refused |
 | E6 | Admin | Course Overview → a deck's **Open** button; Questions → Generate | The PDF opens in a new tab; suggestions are generated |
+
+### G. Emails, reminders and help (migration 024)
+
+Use real inboxes you can read. Check Resend → Emails if something doesn't arrive.
+
+| ID | As | Steps | Expected |
+|---|---|---|---|
+| G1 | Admin | Give a hidden course to a person who doesn't have it | They get **New course: <title>** with a *Start the course* button that opens Courses |
+| G2 | Admin | Add a person to a group that has 2 courses they don't have | One email, **2 new courses for you**, listing both |
+| G3 | Admin | Give a course to a group where one member already passed it and one already had it directly | Neither of them is emailed; the others are |
+| G4 | Admin | Switch a person's optional course to Required | **New course: <title>** |
+| G5 | Admin | Set the course to Draft, give it to someone, then switch it back on | No email while it's a draft; one email when it's switched on |
+| G6 | Admin | Invite 3 addresses at once | 3 invite emails; one request in `net._http_response` |
+| G7 | Admin | Dashboard → Not compliant → **Remind N not compliant** → Send | Each gets **Reminder: N courses to finish** listing only unfinished required courses; "Sent N." |
+| G8 | Admin | Send the same reminder again | "Sent 0. N already reminded today."; no emails |
+| G9 | Learner | Initials → **Get help** → Report a problem → Send | "Sent." The `support_email` inbox gets **Problem reported**; replying reaches the learner |
+| G10 | Learner | **Get help** → Ask an admin | Admins get **Question: <name>** |
+| G11 | Learner out of attempts | Locked course → **Ask for more attempts**, then again after reloading | Admins get **More attempts requested**; the second time shows "Admins notified" and sends nothing |
+| G12 | Learner | Send 6 *Get help* messages within an hour | The 6th says "Too many messages. Try again in an hour." |
 
 ### F. Layout
 

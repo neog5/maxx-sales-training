@@ -23,7 +23,8 @@ You'll need a Supabase project with the schema built first. See [Local setup](do
 
 All docs are in [docs/](docs/README.md):
 
-- **Using the portal:** [learners](docs/user-guide/learners.md), [managers](docs/user-guide/managers.md), [admins](docs/user-guide/admins.md)
+- **Handing over or taking over:** [handover guide](docs/HANDOVER.md)
+- **Using the portal:** [learners](docs/user-guide/learners.md), [admins](docs/user-guide/admins.md)
 - **Developing it:**
   - [setup](docs/developer/setup.md)
   - [architecture](docs/developer/architecture.md)
@@ -47,6 +48,6 @@ The full list is in [setup](docs/developer/setup.md#commands).
 
 ## Status
 
-Not launched yet. The database checks reading and grades assessments (migration 011), so learners can't change their own results. The remaining open points are in [Security](docs/developer/security.md); the steps to go live are in the [launch checklist](docs/developer/deployment.md#production-launch-checklist).
+Not launched yet. The database checks reading and grades assessments (migration 011), so learners can't change their own results. The remaining open points are in [Security](docs/developer/security.md); the steps to go live are in the [launch checklist](docs/developer/deployment.md#production-launch-plan).
 
 No licence has been chosen. A public repository without a `LICENSE` file doesn't give anyone permission to copy or modify the code.

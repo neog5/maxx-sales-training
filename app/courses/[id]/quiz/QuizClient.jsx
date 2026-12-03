@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import AskForAttempts from "@/app/courses/AskForAttempts";
 import BackToCourses from "@/components/BackToCourses";
 import Notice from "@/components/Notice";
 import { AssessmentSkeleton } from "@/components/Skeleton";
@@ -9,6 +10,7 @@ import { MAX_ATTEMPTS } from "@/lib/attempts";
 import { createClient } from "@/lib/supabase/client";
 import usePhone from "@/hooks/usePhone";
 import QuizResults from "./QuizResults";
+import Arrow from "@/components/Arrow";
 
 const OUT_OF_ATTEMPTS = /no attempts left/i;
 
@@ -36,9 +38,10 @@ function LockedNotice({ course }) {
   return (
     <div className="assessment-page assessment-locked tp-fade-in">
       <div className="tp-display assessment-locked__title">Assessment locked</div>
-      <p className="assessment-locked__copy">
-        No attempts left. Ask your admin for more.
-      </p>
+      <p className="assessment-locked__copy">No attempts left.</p>
+      <div className="assessment-locked__actions">
+        <AskForAttempts courseId={course.id} />
+      </div>
       <BackToCourses />
     </div>
   );
@@ -220,9 +223,9 @@ export default function QuizClient({ course, attemptsLeft: initialAttemptsLeft }
       <Notice tone="error" className="assessment-submit__error">{submitError}</Notice>
       {questions.length > 0 && (phone ? (
         <div className="assessment-submit">
-          <button type="button" className="tp-btn tp-btn-ghost assessment-submit__back" aria-label="Previous question" disabled={current === 0} onClick={() => show(current - 1)}>←</button>
+          <button type="button" className="tp-btn tp-btn-ghost assessment-submit__back" aria-label="Previous question" disabled={current === 0} onClick={() => show(current - 1)}><Arrow direction="left" /></button>
           {!last
-            ? <button type="button" className="tp-btn tp-btn-primary assessment-submit__button" onClick={() => show(current + 1)}>Next →</button>
+            ? <button type="button" className="tp-btn tp-btn-primary assessment-submit__button" onClick={() => show(current + 1)}>Next <Arrow /></button>
             : allAnswered
               ? <button type="button" className="tp-btn tp-btn-primary assessment-submit__button" disabled={!attemptId || submitting} onClick={submit}>{submitLabel}</button>
               : <button type="button" className="tp-btn tp-btn-primary assessment-submit__button" onClick={() => show(firstUnanswered)}>Go to question {firstUnanswered + 1}</button>}

@@ -14,6 +14,7 @@ import PdfReader from "./PdfReader";
 import Link from "next/link";
 import ReadingProgressCard from "./ReadingProgressCard";
 import VideoReader from "./VideoReader";
+import Arrow from "@/components/Arrow";
 
 // What the learner has to do, shown above the reader.
 
@@ -199,7 +200,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
   // The footer button says what's left too; it becomes the way on once done.
   function footerLabel() {
     if (completing) return "Saving…";
-    if (done) return viewOnly ? "Get certificate →" : "Start assessment →";
+    if (done) return <>{viewOnly ? "Get certificate" : "Start assessment"} <Arrow /></>;
     return leftLabel();
   }
 
@@ -223,8 +224,8 @@ export default function ReadingGateClient({ course, materials, review = false, c
 
   // Where a finished course's review page leads: the certificate, or the assessment.
   const reviewNext = certificateId
-    ? { href: routes.certificate(certificateId), label: "View certificate →" }
-    : !viewOnly ? { href: routes.quiz(course.id), label: "Go to assessment →" } : { href: routes.courses, label: "Back to courses" };
+    ? { href: routes.certificate(certificateId), label: "View certificate", arrow: true }
+    : !viewOnly ? { href: routes.quiz(course.id), label: "Go to assessment", arrow: true } : { href: routes.courses, label: "Back to courses" };
 
   const progress = {
     status: empty ? "No material yet" : done ? "Complete" : activeQuestion ? "Answer the question" : "In progress",
@@ -240,7 +241,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
     <main className="reading-shell tp-fade-in">
       {/* Phones only (learner.css): one slim bar in place of the site header, back link and title. */}
       <div className="reading-phonebar">
-        <Link href={routes.courses} className="reading-phonebar__back" aria-label="Back to courses">←</Link>
+        <Link href={routes.courses} className="reading-phonebar__back" aria-label="Back to courses"><Arrow direction="left" /></Link>
         <span className="reading-phonebar__title">{course.title}</span>
         {!review && (
           <button type="button" className={`reading-phonebar__progress${done ? " is-done" : ""}`} aria-expanded={showProgress} aria-controls="reading-progress-panel"
@@ -261,7 +262,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
           <BackToCourses />
           <h1 className="tp-display">{course.title}</h1>
         </div>
-        {!review && <div className="reading-header__step"><span>1</span> Course material <b>→</b> <span>2</span> {viewOnly ? "Certificate" : "Assessment"}</div>}
+        {!review && <div className="reading-header__step"><span>1</span> Course material <Arrow className="reading-header__arrow" /> <span>2</span> {viewOnly ? "Certificate" : "Assessment"}</div>}
       </header>
 
       <div className={`reading-workspace${review ? " is-review" : ""}`}>
@@ -301,13 +302,13 @@ export default function ReadingGateClient({ course, materials, review = false, c
               </div>
               <nav className="deck-nav" aria-label="Move between course materials">
                 <button type="button" className="tp-btn tp-btn-ghost tp-btn--compact" disabled={deckIndex === 0 || Boolean(activeQuestion)} onClick={() => goTo(deckIndex - 1)}>
-                  ← <span className="deck-nav__word">Previous</span>
+                  <Arrow direction="left" /> <span className="deck-nav__word">Previous</span>
                 </button>
                 <span className="deck-nav__count">{deckIndex + 1} of {materials.length}</span>
                 {deckIndex < materials.length - 1
                   ? (
                     <button type="button" className="tp-btn tp-btn-primary tp-btn--compact deck-nav__next" disabled={Boolean(activeQuestion)} title={`Next: ${materials[deckIndex + 1].title}`} onClick={() => goTo(deckIndex + 1)}>
-                      <span className="deck-nav__word">Next</span> →
+                      <span className="deck-nav__word">Next</span> <Arrow />
                     </button>
                   )
                   : <span className="deck-nav__last">Last one</span>}
@@ -345,7 +346,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
         {review ? (
           <>
             <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> Done</span>
-            <Link href={reviewNext.href} className="tp-btn tp-btn-primary">{reviewNext.label}</Link>
+            <Link href={reviewNext.href} className={`tp-btn ${certificateId ? "tp-btn-success" : "tp-btn-primary"}`}>{reviewNext.label}{reviewNext.arrow && <Arrow />}</Link>
           </>
         ) : (
           <>

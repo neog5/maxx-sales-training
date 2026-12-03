@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import HelpDialog from "@/components/HelpDialog";
 import { displayName, initial } from "@/lib/people";
 import { ROLE_LABELS, isAdmin } from "@/lib/roles";
 import { routes } from "@/lib/routes";
@@ -33,6 +34,7 @@ export default function TopNav({ profile }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const section = currentSection(pathname, profile?.id);
   const admin = isAdmin(profile?.role);
   const accountRef = useRef(null);
@@ -137,6 +139,9 @@ export default function TopNav({ profile }) {
                   <span aria-hidden="true">○</span> View profile
                 </Link>
               )}
+              <button type="button" className="site-nav__menu-link" onClick={() => { menuRef.current?.hidePopover(); setHelpOpen(true); }}>
+                <span aria-hidden="true">?</span> Get help
+              </button>
               <button type="button" className="site-nav__menu-link is-signout" onClick={signOut}>
                 <span aria-hidden="true">↗</span> Sign out
               </button>
@@ -144,6 +149,7 @@ export default function TopNav({ profile }) {
           </div>
         </div>
       </div>
+      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
       {/* Fills the screen in the top layer; a tap outside the panel lands on the dialog and closes it. */}
       {admin && (
         <dialog

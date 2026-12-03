@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import Skeleton from "@/components/Skeleton";
 import { loadPdfjs } from "@/components/pdfjs";
+import Arrow from "@/components/Arrow";
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
@@ -470,9 +471,9 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
 
         <div className="pdf-toolbar-actions" aria-label="PDF controls">
           <div className="pdf-control-group" aria-label="Page navigation">
-            <ToolbarButton aria-label="Previous page" title="Previous page" disabled={status !== "ready" || currentPage <= 1} onClick={() => scrollToPage(currentPage - 1)}>‹</ToolbarButton>
+            <ToolbarButton aria-label="Previous page" title="Previous page" disabled={status !== "ready" || currentPage <= 1} onClick={() => scrollToPage(currentPage - 1)}><Arrow direction="left" chevron /></ToolbarButton>
             <span className="pdf-page-counter" aria-live="polite"><b>{currentPage}</b><span>/</span>{pageCount || "—"}</span>
-            <ToolbarButton aria-label="Next page" title="Next page" disabled={status !== "ready" || currentPage >= pageCount} onClick={() => scrollToPage(currentPage + 1)}>›</ToolbarButton>
+            <ToolbarButton aria-label="Next page" title="Next page" disabled={status !== "ready" || currentPage >= pageCount} onClick={() => scrollToPage(currentPage + 1)}><Arrow chevron /></ToolbarButton>
           </div>
           <div className="pdf-toolbar-divider" />
           <div className="pdf-control-group" aria-label="Zoom controls">

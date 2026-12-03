@@ -29,9 +29,9 @@ The SQL Editor can change roles because it runs without a signed-in user. After 
 - Add tests for any new permission rule to `supabase/tests/access-rules.mjs` and run `npm run test:db`. The tests create their own users and data inside a transaction and roll it back.
 - Add the migration to the list in [setup.md](setup.md).
 
-## Admin email alerts
+## Emails
 
-Every admin and super admin is emailed when someone signs up, and when someone uses their last attempt on a course. The database sends these itself through [Resend](https://resend.com), using triggers and the `pg_net` extension (migration 009). It sends to at most 50 admins. A failure never blocks the sign-up or attempt.
+The database sends every email itself through [Resend](https://resend.com), using triggers and the `pg_net` extension (migrations 009, 012, 020, 023, 024): invites, course emails and reminders to learners, alerts and messages to admins, and problem reports to the developer. The full list of what goes to whom is in [Features → Emails](features.md#emails). A failure never blocks the change that triggered it.
 
 Setup, once per Supabase project:
 
@@ -46,6 +46,35 @@ Setup, once per Supabase project:
    ```
 
    Change one later with `vault.update_secret` or Project Settings → Vault.
+
+3. Optional settings (migration 024):
+
+   ```sql
+   select vault.create_secret('you@maxxortho.com', 'support_email');            -- where "Report a problem" goes; comma-separate several. Empty = every super admin
+   select vault.create_secret('training@maxxortho.com', 'reply_to_email');      -- where replies to invites, course emails and reminders go. Empty = the sender address
+   ```
+
+   Change `support_email` at handover to whoever maintains the app.
+
+**All Vault settings**
+
+| Name | Needed | What it does |
+|---|---|---|
+| `resend_api_key` | Yes | No email at all without it |
+| `alert_from_email` | Yes | The sender, e.g. `Maxx Ortho Sales Training <sales-training-alerts@maxxorthoportal.com>` |
+| `portal_url` | Yes | Links in emails (invites need it) |
+| `alert_subject_prefix` | Dev only | `[DEV] ` in front of every subject |
+| `support_email` | Recommended | Who gets *Report a problem* |
+| `reply_to_email` | Recommended | Where learners' replies go |
+| `signup_alerts` | Optional | `off` stops "New sign-up" emails |
+| `course_emails` | Optional | `off` stops "New course" emails to learners |
+
+**Switching off course emails** (for example while moving many existing people between groups): set `course_emails` to `off`, make the changes, then set it back to `on`. Nothing is sent later for changes made while it was off.
+
+```sql
+select vault.create_secret('off', 'course_emails');                                           -- stop (first time)
+select vault.update_secret((select id from vault.secrets where name = 'course_emails'), 'on'); -- restart
+```
 
 **Switching off sign-up alerts** (for an invite day): with `signup_alerts` set to `off` in Vault, nobody is emailed "New sign-up"; invites and "Out of attempts" emails still go out (migration 023). Accepted invites show who has joined.
 
@@ -120,7 +149,11 @@ Existing certificates are drawn fresh from the template each time they're opened
 
 | Request | How |
 |---|---|
-| Someone is out of attempts | Their profile → *Locked assessments* → **Allow 3 more attempts** (admins) |
+| Someone is out of attempts | Their profile → *Locked assessments* → **Allow 3 more attempts** (admins). They can also press *Ask for more attempts*, which emails the admins |
+| Chase people who haven't finished | Dashboard → pick a group or filter → **Remind {n} not compliant**, or a profile → **Remind**. Once per person per 20 hours |
+| See messages sent from *Get help* | They arrive by email; all of them: `select h.created_at, p.full_name, h.kind, h.message, h.page from help_requests h join profiles p on p.id = h.user_id order by h.created_at desc;` |
+| See who was reminded | `select r.sent_at, p.full_name, r.course_count from training_reminders r join profiles p on p.id = r.user_id order by r.sent_at desc;` |
+| An email didn't arrive | `select created, status_code, content from net._http_response order by created desc limit 20;` (kept about 6 hours), then Resend → Emails |
 | Retire a course | Course Overview → **Archive**. Records are kept; it leaves everyone's requirements. |
 | Delete a course created by mistake | Super admin, course Overview → **Delete** (only if nobody has started it) |
 | Make someone an admin | Their profile → role → Admin → **Save role** |

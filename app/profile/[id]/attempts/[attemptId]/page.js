@@ -8,6 +8,7 @@ import { requireSelfOrReports } from "@/lib/auth";
 import { must, mustFind, requireUuid } from "@/lib/db";
 import { displayName } from "@/lib/people";
 import { routes } from "@/lib/routes";
+import Arrow from "@/components/Arrow";
 
 export default async function AttemptPage({ params }) {
   const { id, attemptId } = await params;
@@ -44,7 +45,7 @@ export default async function AttemptPage({ params }) {
     <div>
       <TopNav profile={viewer} />
       <main className="tp-page attempt-detail-page tp-fade-in">
-        <Link href={routes.profile(person.id)} className="tp-btn tp-btn-ghost back-link">← Back to {name}</Link>
+        <Link href={routes.profile(person.id)} className="tp-btn tp-btn-ghost back-link"><Arrow direction="left" /> Back to {name}</Link>
 
         <div className="page-heading attempt-detail-heading">
           <div>

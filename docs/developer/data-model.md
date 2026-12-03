@@ -122,6 +122,12 @@ One certificate per person per course (unique). Read your own (reports read all)
 
 **`view_groups`** and **`view_group_members`**: private watchlists, **unused since 27 Nov 2026** (removed from the app; the tables stay so nothing breaks). Only the owner can see or change them (not even a super admin can see someone else's), and only admins can create them. They never affect what anyone must complete.
 
+### Messages
+
+**`help_requests`**: messages sent from **Get help** and **Ask for more attempts** (migration 024). `user_id` (always the sender, set by trigger), `kind` (`problem`, `question` or `attempts`), `message` (up to 4000 characters; may be empty only for `attempts`), `page` (where they were), `course_id` (needed for `attempts`), `created_at`. Insert your own; read your own, admins read all. Nobody updates or deletes. `check_help_request` allows 5 an hour per person, and an `attempts` request only when the person has no attempts left and hasn't asked about that course in the last day.
+
+**`training_reminders`**: one row per reminder email (`user_id`, `sent_by`, `sent_at`, `course_count`), written only by `send_training_reminders()`. Admins read it.
+
 ### Audit
 
 **`audit_log`**: append-only (`prevent_audit_log_changes` raises on update and delete). Written only by triggers. Only admins can read it.
@@ -154,6 +160,7 @@ Called by the app with `.rpc()`:
 | `required_courses()` | `(user_id, course_id)` pairs everyone must complete: required direct and group assignments combined (optional ones don't count), active unarchived courses only. Admins get everyone; others get only their own rows. | Courses, Dashboard, Profile |
 | `create_course(p_course, p_materials)` | Inserts a course and its PDFs (`[{ title, pdf_url }]`, in order) in one transaction and returns the course id (migration 022). Runs as the caller, so the usual policies apply. | Add a course |
 | `reorder_course_materials(p_course_id, p_ids)` | Sets the order of a course's material in one transaction. `p_ids` must list every material of the course; otherwise it fails with "The course material changed" (migration 022). Runs as the caller. | Course material |
+| `send_training_reminders(p_user_ids)` | Admins only. Emails each person the required courses they haven't finished, skipping anyone reminded in the last 20 hours, and logs each email in `training_reminders`. Returns `{ sent, recent, done }` (`done`: nothing left to remind about). At most 1000 people per call (migration 024). | Dashboard, Profile |
 
 Used inside the database:
 
@@ -165,8 +172,10 @@ Used inside the database:
 | `is_admin()`, `is_super_admin()`, `can_view_reports()` | Role checks for policies. Always false for an archived person |
 | `is_active_user()` | The signed-in user has a profile that isn't archived. Used by the `active_users_only` restrictive policy on every table |
 | `claim_legacy_progress(user)`, `claim_legacy_progress_existing()` | Turn a person's waiting WordPress progress into a finished reading session and, for courses with an assessment, a passed attempt with the WordPress score; the certificate is dated when they finished on WordPress. The first runs on sign-up; the second (service role only) catches up existing accounts |
-| `send_email`, `email_invite` | Queue an email through Resend; the invite email |
-| `alert_setting`, `send_admin_alert`, `alert_profile_link`, `alert_html` | Admin email alerts; see [Operations](operations.md#admin-email-alerts) |
+| `send_email_batch(emails)`, `send_email(to, subject, html)` | Queue emails through Resend's batch endpoint, 100 per request, adding the sender and subject prefix (migration 024). Never raise |
+| `email_page(name, body, button)` | The layout of emails to learners: greeting, message, a button to the portal |
+| `email_new_courses(pairs)`, `had_course(user, course, new_ids, required)` | Course emails: one email per person listing their new courses, leaving out finished, switched-off and archived courses, and courses they could already open. Off while `course_emails` = `off` in Vault |
+| `alert_setting`, `send_admin_alert`, `alert_profile_link`, `alert_html` | Admin email alerts; see [Operations](operations.md#emails) |
 
 The reading and assessment functions are `security definer`: they run with the owner's rights, which is how they write records learners can't write themselves. Each one checks who is calling and that the session or attempt is theirs. See [Security](security.md).
 
@@ -174,12 +183,16 @@ The reading and assessment functions are `security definer`: they run with the o
 
 | Table | Trigger | Does |
 |---|---|---|
-| `auth.users` | `on_auth_user_created` | Refuses emails without an invite; creates the profile as `learner`; marks the invite used and adds its training group; claims the person's WordPress progress |
+| `auth.users` | `on_auth_user_created` | Refuses emails without an invite; creates the profile as `learner`; claims the person's WordPress progress; then marks the invite used and adds its training group (after the claim, so the course email leaves out courses they finished on WordPress) |
 | `auth.users` | `on_auth_user_email_changed` | Copies the new email to the profile |
 | `profiles` | `prevent_profile_privilege_escalation` | Enforces who may change roles and who may archive |
 | `profiles` | `stamp_profile_archive` | Sets `archived_at`/`archived_by` from the server and real user |
 | `profiles` | `audit_profiles` | Logs role changes, archiving and restoring |
-| `invites` | `stamp_invite`, `email_invite`, `audit_invites` | Real inviter and time; emails the invite; writes `audit_log` |
+| `invites` | `stamp_invite`, `email_invites`, `audit_invites` | Real inviter and time; emails the invites (one batch per statement); writes `audit_log` |
+| `course_assignments` | `email_on_assignment_insert`, `email_on_assignment_required` | Course emails when a course is given to people or groups, or an optional one becomes required (statement-level, so a bulk add is one batch) |
+| `group_members` | `email_on_group_join` | Course emails to people added to a group, for the group's courses |
+| `courses` | `email_on_course_change` | Course emails when a course is switched on (to everyone it's given to) or becomes required for everyone |
+| `help_requests` | `check_help_request`, `email_help_request` | Sets the sender and applies the limits; emails the message with reply-to set to the sender |
 | `profiles` | `alert_new_signup` | Emails admins "New sign-up: <name>" |
 | `courses` | `stamp_course_archive` | Sets `archived_at`/`archived_by` from the server and real user |
 | `courses`, `course_materials`, `groups`, `group_members`, `course_assignments`, `attempt_unlocks` | `audit_*` | Writes `audit_log` |

@@ -12,6 +12,7 @@ import { courseItems, personItems } from "@/lib/picker-items";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
 import useAdminMutation from "../useAdminMutation";
+import Arrow from "@/components/Arrow";
 
 const GROUP_COLUMNS = "id, name, description, created_at";
 const DUPLICATE_NAME = "A training group with that name already exists.";
@@ -157,7 +158,7 @@ export default function GroupsClient({ initialGroups, initialMemberships, people
 
         {selected ? (
           <section className="tp-card tp-form-card group-detail">
-            <button type="button" className="group-detail__back phone-only" onClick={() => { setOpen(false); setEdit(null); }}>← All groups</button>
+            <button type="button" className="group-detail__back phone-only" onClick={() => { setOpen(false); setEdit(null); }}><Arrow direction="left" /> All groups</button>
             {edit ? (
               <form onSubmit={saveGroup} className="group-detail__edit">
                 <label className="tp-form-field"><div className="tp-label form-label">Name</div><input className="tp-input" value={edit.name} onChange={(event) => setEdit({ ...edit, name: event.target.value })} required /></label>

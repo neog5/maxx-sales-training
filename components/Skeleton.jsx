@@ -3,6 +3,8 @@
 // columns) with grey bars in place of the text, so spacing, line heights and mobile
 // breakpoints come from the same CSS as the loaded page.
 
+import Arrow from "@/components/Arrow";
+
 function Skeleton({ className = "", style }) {
   return <i className={`tp-skeleton ${className}`.trim()} style={style} aria-hidden="true" />;
 }
@@ -258,7 +260,7 @@ export function ReadingSkeleton() {
         <BackLink />
         <header className="reading-header">
           <div><h1 className="tp-display"><T w="min(420px, 70vw)" h={26} /></h1></div>
-          <div className="reading-header__step"><span>1</span> Course material <b>→</b> <span>2</span> <T w={84} h={13} /></div>
+          <div className="reading-header__step"><span>1</span> Course material <Arrow className="reading-header__arrow" /> <span>2</span> <T w={84} h={13} /></div>
         </header>
         <div className="reading-workspace">
           <section>

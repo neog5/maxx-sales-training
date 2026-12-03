@@ -1,6 +1,7 @@
 import Link from "next/link";
 import LocalDate from "@/components/LocalDate";
 import { routes } from "@/lib/routes";
+import Arrow from "@/components/Arrow";
 
 // Shared heading and sub-tabs for a course's Overview and Questions pages: the title with its
 // code beside it, and on the right the number of training records plus `actions` (Archive /
@@ -9,7 +10,7 @@ export default function CourseHeader({ course, active, questionCount, recordCoun
   const archived = Boolean(course.archived_at);
   return (
     <>
-      <Link href={routes.adminCourses} className="tp-btn tp-btn-ghost back-link">← All courses</Link>
+      <Link href={routes.adminCourses} className="tp-btn tp-btn-ghost back-link"><Arrow direction="left" /> All courses</Link>
       <div className="page-heading course-heading">
         <div className="course-heading__text">
           <div className="course-heading__title">

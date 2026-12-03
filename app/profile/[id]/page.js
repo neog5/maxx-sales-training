@@ -18,6 +18,7 @@ import ArchiveEditor from "./ArchiveEditor";
 import LockedAssessments from "./LockedAssessments";
 import RequiredTraining from "./RequiredTraining";
 import RoleEditor from "./RoleEditor";
+import Arrow from "@/components/Arrow";
 
 // Map<key, rows>, keeping the rows' order.
 const groupBy = (rows, key) => Map.groupBy(rows, (row) => row[key]);
@@ -100,7 +101,7 @@ export default async function ProfilePage({ params }) {
     <div>
       <TopNav profile={viewer} />
       <main className="tp-page tp-fade-in">
-        {isAdmin(viewer.role) && <Link href={routes.people} className="tp-btn tp-btn-ghost back-link">← Back to people</Link>}
+        {isAdmin(viewer.role) && <Link href={routes.people} className="tp-btn tp-btn-ghost back-link"><Arrow direction="left" /> Back to people</Link>}
         {/* The name in the card is the page title: a heading above it only repeated it. */}
         <section className="tp-card profile-summary profile-heading">
           <div className="profile-summary__identity">

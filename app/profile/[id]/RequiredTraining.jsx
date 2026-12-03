@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { RequiredSelect } from "@/components/AssignmentControls";
 import MultiPicker from "@/components/MultiPicker";
 import Notice from "@/components/Notice";
+import RemindButton from "@/components/RemindButton";
 import useMutation from "@/hooks/useMutation";
 import { COMPLIANCE_LABELS, complianceStatus } from "@/lib/compliance";
 import { courseItems, groupItems } from "@/lib/picker-items";
@@ -85,11 +86,14 @@ export default function RequiredTraining({ personId, canEdit, showGroups, groups
           <div className="tp-label">Required training</div>
           <span>{required.length ? `${completed} of ${required.length} required courses done` : "No courses assigned"}</span>
         </div>
-        {status !== "none" && (
-          <span className={`training-status training-status--${status}`}>
-            <span aria-hidden="true"></span>{COMPLIANCE_LABELS[status]}
-          </span>
-        )}
+        <div className="required-training__status">
+          {canEdit && status === "non_compliant" && <RemindButton personIds={[personId]} label="Remind" />}
+          {status !== "none" && (
+            <span className={`training-status training-status--${status}`}>
+              <span aria-hidden="true"></span>{COMPLIANCE_LABELS[status]}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="tp-card tp-form-card required-training">

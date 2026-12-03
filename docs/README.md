@@ -1,5 +1,7 @@
 # Documentation
 
+**Taking over the app?** Start with the [Handover guide](HANDOVER.md): services, secrets, who owns what, and the checklist.
+
 ## For people using the portal
 
 - [User guide](user-guide/README.md): [learners](user-guide/learners.md) and [admins](user-guide/admins.md)

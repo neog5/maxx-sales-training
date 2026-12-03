@@ -45,3 +45,15 @@ assessment questions, review, add). Only the provider behind
 
 **Notes for building it.** Keep the strict JSON checks and the one repair retry. Re-check the PDF
 size limits for the new provider, and keep PDFs passed by signed URL so the Worker never downloads them.
+
+## Favicon
+
+**Why.** Browser tabs and bookmarks show a blank icon. Moved after launch on 3 Dec 2026.
+
+**What it should do.** A square Maxx mark as `app/icon.png` (and `app/apple-icon.png` for phone home screens). Next.js picks both up without code. Needs a square version of the logo from the brand files; the wide wordmark doesn't read at 16px.
+
+## Private question images
+
+**Why.** The `question-images` bucket is public, so anyone with an image's address can see it (listed under [Security → Still open](developer/security.md#still-open)). Accepted for launch on 3 Dec 2026: the images are product diagrams, not personal data.
+
+**What it should do.** Make the bucket private and hand out signed links, like course PDFs (migration 013). Past attempts store the public address in their question snapshots, so attempt reviews need the same signing.

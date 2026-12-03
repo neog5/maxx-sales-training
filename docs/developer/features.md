@@ -119,20 +119,37 @@ UI: `SuggestionLauncher.jsx` and `SuggestionPanel.jsx`. Server: `app/api/admin/q
 ## Admin: people and groups
 
 - **Training groups** (`/admin/training-groups`, `GroupsClient.jsx`): create, rename, delete groups; add or remove members (search or paste emails); give courses to the whole group, each Required or Optional. *View compliance* opens the Dashboard filtered to that group.
-- **Dashboard** (`/admin`, `ComplianceDashboardClient.jsx`): a card for everyone plus one per training group (the cards are the group filter), then a table of each person's completed/required courses and status. Filter by search and status; sort by any column. `?group=` and `?status=` preselect them. **Export CSV** downloads the filtered rows: Name, Role, Training groups, Completed, Assigned, Status. (Watchlists were removed on 27 Nov 2026; their tables are unused.)
+- **Dashboard** (`/admin`, `ComplianceDashboardClient.jsx`): a card for everyone plus one per training group (the cards are the group filter), then a table of each person's completed/required courses and status. Filter by search and status; sort by any column. `?group=` and `?status=` preselect them. **Export CSV** downloads the filtered rows: Name, Role, Training groups, Completed, Assigned, Status. **Remind {n} not compliant** emails the not-compliant people in the filtered list (see [Reminders and help](#reminders-and-help)). (Watchlists were removed on 27 Nov 2026; their tables are unused.)
 - **Sorting**: every admin table (Dashboard, People, Courses, the Insights attempt log, a person's attempts) sorts by clicking a column title, again to reverse, via `components/SortableTable.jsx`. Text sorts A→Z, numbers and dates largest first; rows without a value stay at the bottom.
 - **People** (`/admin/people`): everyone with search, role and status filters and sortable columns, attempts, average score and pass rate (required courses only). Archived people show only under the *Archived* status. **Invites** (`InvitePanel.jsx`): paste email addresses, optionally pick a training group, and withdraw invites nobody has used. The database emails each invite if Resend and `portal_url` are set up.
 - **Insights** (`/admin/insights`): totals, the people with the lowest pass rate, and accuracy by question type (mandatory, image-based…), all counting required courses only; then the full attempt log, optional attempts marked, with links to each attempt review.
 - **Profile** (`/profile/[id]`): role editor (admins), **Archive person / Restore person** (`ArchiveEditor.jsx`; admins for learners, super admins for admins), required and optional courses with reasons, Required/Optional and Remove for direct assignments, training groups, locked assessments with *Allow 3 more attempts*, certificates, stats and every attempt. **Attempt review** (`/profile/[id]/attempts/[attemptId]`) shows the frozen questions with the person's answers.
 
-## Admin email alerts
+## Emails
 
-The database emails every admin and super admin through Resend, from triggers, so emails go out whatever happens in the browser:
+The database sends every email itself through Resend, from triggers and functions, so emails go out whatever happens in the browser. A sending failure only logs a warning and never blocks the change behind it. Since migration 024 everything goes through Resend's batch endpoint (100 emails per request), so a bulk change is one request; Resend allows 10 requests a second per team. Setup is in [Operations](operations.md#emails).
 
-- **New sign-up: {name}**, when a profile is created.
+**To admins** (every admin and super admin who isn't archived, at most 50):
+
+- **New sign-up: {name}**, when a profile is created (switch: `signup_alerts`).
 - **Out of attempts: {name} · {course}**, on the failed attempt that uses someone's third try, with their latest score and a link to their profile.
+- **Question: {name}** and **More attempts requested: {name} · {course}**, from *Get help* and *Ask for more attempts*. Reply-to is the person, so replying answers them.
 
-A sending failure only logs a warning and never blocks the sign-up or attempt. Setup is in [Operations](operations.md#admin-email-alerts).
+**To the developer**: **Problem reported: {name}**, from *Get help* → *Report a problem*, to `support_email` in Vault (or every super admin if it's empty), with the page they were on.
+
+**To learners** (migration 024):
+
+- **Invites**: *Create your account* link (one batch per invite list).
+- **New course: {title}** / **New course available: {title}** (optional) / **{n} new courses for you**: when a course becomes theirs, given to them or their group, when they join a group with courses (including signing up from a group invite), when an optional course becomes required, when a course they're given is switched on, or when a course becomes required for everyone. Not sent for a course they could already open, already finished, or that is off or archived. Switch: `course_emails`.
+- **Reminder: {n} courses to finish**: sent by an admin (below).
+
+## Reminders and help
+
+- **Remind** (`components/RemindButton.jsx`): the Dashboard's **Remind {n} not compliant** emails everyone *Not compliant* in the current list (group, search and status filters apply); a profile's **Remind** emails that one person. Both call `send_training_reminders()`, which lists each person's unfinished required courses and skips anyone reminded in the last 20 hours. The result says how many were sent and how many were skipped.
+- **Get help** (`components/HelpDialog.jsx`, account menu): *Report a problem* or *Ask an admin*, with a message. Saved in `help_requests` with the page they were on, then emailed (above). 5 messages an hour per person.
+- **Ask for more attempts** (`app/courses/AskForAttempts.jsx`): on a locked course tile and the locked assessment page. Emails the admins once per course a day; after that it shows *Admins notified*. Admins still approve on the person's profile (*Allow 3 more attempts*).
+
+There's no in-app inbox: messages are answered by email. Admins can list them with `select * from help_requests order by created_at desc;`.
 
 ## WordPress import
 

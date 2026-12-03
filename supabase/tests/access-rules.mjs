@@ -662,3 +662,123 @@ test("WordPress progress (023): existing accounts are caught up once, and certif
   assert.equal((await asOwner("select result from public.legacy_progress where email = $1 and wp_course_id = 11", [learnerEmail])).rows[0].result, "skipped: already has a certificate");
   assert.equal((await asOwner("select count(*)::int as n from public.quiz_attempts where user_id = $1 and course_id = $2", [users.learner, ids.course])).rows[0].n, 1);
 });
+
+// Emails queued (not yet sent) in this transaction after `since`, as Resend request bodies.
+// Rolled back with everything else, so nothing is ever sent.
+async function queuedEmails(since) {
+  const { rows } = await asOwner("select convert_from(body, 'utf8')::jsonb as body from net.http_request_queue where url like 'https://api.resend.com/%' and id > $1 order by id", [since]);
+  return rows.flatMap((row) => (Array.isArray(row.body) ? row.body : [row.body]));
+}
+async function queueMark() {
+  return (await asOwner("select coalesce(max(id), 0) as id from net.http_request_queue")).rows[0].id;
+}
+async function resendSetUp() {
+  return (await asOwner("select public.alert_setting('resend_api_key') is not null as on")).rows[0].on;
+}
+async function emailOf(id) {
+  return (await asOwner("select email from public.profiles where id = $1", [id])).rows[0].email;
+}
+
+test("course emails (024): giving a course emails each new person once, not those who had it or finished it", { skip }, async (t) => {
+  if (!await resendSetUp()) return t.skip("resend_api_key isn't in Vault");
+  await asOwner("delete from vault.secrets where name = 'course_emails'");
+  const course = await makeCourse({ audience: "assigned" });
+  const group = (await asOwner("insert into public.groups (name) values ($1) returning id", [`Mail ${randomUUID().slice(0, 6)}`])).rows[0].id;
+  await asOwner("insert into public.group_members (group_id, user_id) values ($1, $2), ($1, $3), ($1, $4)", [group, users.learner, users.other, users.admin]);
+  // The admin already has it directly; the other person already finished it.
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2)", [course, users.admin]);
+  await asOwner("insert into public.quiz_attempts (user_id, course_id, status, score, passed, submitted_at) values ($1, $2, 'completed', 100, true, now())", [users.other, course]);
+
+  let mark = await queueMark();
+  assert.equal((await as(users.admin, "insert into public.course_assignments (course_id, group_id) values ($1, $2)", [course, group])).count, 1);
+  let sent = await queuedEmails(mark);
+  assert.deepEqual(sent.map((email) => email.to), [[await emailOf(users.learner)]]);
+  assert.match(sent[0].subject, /New course: Fixture$/);
+  assert.ok(sent[0].from);
+
+  // Joining a group with courses emails the newcomer.
+  mark = await queueMark();
+  await as(users.admin, "insert into public.group_members (group_id, user_id) values ($1, $2)", [group, users.superAdmin]);
+  sent = await queuedEmails(mark);
+  assert.deepEqual(sent.map((email) => email.to), [[await emailOf(users.superAdmin)]]);
+
+  // Switched off: nothing.
+  await asOwner("select vault.create_secret('off', 'course_emails')");
+  mark = await queueMark();
+  await as(users.admin, "delete from public.group_members where group_id = $1 and user_id = $2", [group, users.superAdmin]);
+  await as(users.admin, "insert into public.group_members (group_id, user_id) values ($1, $2)", [group, users.superAdmin]);
+  assert.equal((await queuedEmails(mark)).length, 0);
+  await asOwner("delete from vault.secrets where name = 'course_emails'");
+});
+
+test("course emails (024): optional made required, and switching a course on, email the people it's for", { skip }, async (t) => {
+  if (!await resendSetUp()) return t.skip("resend_api_key isn't in Vault");
+  const course = await makeCourse({ audience: "assigned" });
+  let mark = await queueMark();
+  const assignment = (await as(users.admin, "insert into public.course_assignments (course_id, user_id, required) values ($1, $2, false) returning id", [course, users.other])).rows[0].id;
+  let sent = await queuedEmails(mark);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /New course available: /);
+
+  mark = await queueMark();
+  await as(users.admin, "update public.course_assignments set required = true where id = $1", [assignment]);
+  sent = await queuedEmails(mark);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /New course: /);
+
+  // Given while switched off: no email until it's switched on.
+  const hidden = await makeCourse({ audience: "assigned" });
+  await asOwner("update public.courses set is_active = false where id = $1", [hidden]);
+  mark = await queueMark();
+  await as(users.admin, "insert into public.course_assignments (course_id, user_id) values ($1, $2)", [hidden, users.other]);
+  assert.equal((await queuedEmails(mark)).length, 0);
+  await as(users.admin, "update public.courses set is_active = true where id = $1", [hidden]);
+  sent = await queuedEmails(mark);
+  assert.deepEqual(sent.map((email) => email.to), [[await emailOf(users.other)]]);
+});
+
+test("invites (024): a batch of invites goes out as one request", { skip }, async (t) => {
+  if (!await resendSetUp()) return t.skip("resend_api_key isn't in Vault");
+  if (!(await asOwner("select public.alert_setting('portal_url') is not null as on")).rows[0].on) return t.skip("portal_url isn't in Vault");
+  const mark = await queueMark();
+  const emails = [1, 2, 3].map((n) => `invite${n}.${randomUUID().slice(0, 6)}@test.invalid`);
+  assert.equal((await as(users.admin, "insert into public.invites (email) select unnest($1::text[])", [emails])).count, 3);
+  const requests = (await asOwner("select count(*)::int as n from net.http_request_queue where id > $1 and url = 'https://api.resend.com/emails/batch'", [mark])).rows[0].n;
+  assert.equal(requests, 1);
+  assert.deepEqual((await queuedEmails(mark)).map((email) => email.to[0]).sort(), emails.sort());
+});
+
+test("reminders (024): admins only, unfinished required courses, not twice in a day", { skip }, async () => {
+  const course = await makeCourse({ audience: "assigned" });
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2)", [course, users.other]);
+  assert.ok((await call(users.learner, "public.send_training_reminders($1)", [[users.other]])).error);
+
+  const first = await call(users.admin, "public.send_training_reminders($1)", [[users.other]]);
+  assert.equal(first.sent, 1);
+  assert.equal(first.recent, 0);
+  const again = await call(users.admin, "public.send_training_reminders($1)", [[users.other]]);
+  assert.deepEqual(again, { sent: 0, recent: 1, done: 0 });
+  assert.ok((await as(users.admin, "select course_count from public.training_reminders where user_id = $1", [users.other])).rows[0].course_count >= 1);
+  assert.equal((await as(users.learner, "select count(*)::int as n from public.training_reminders")).rows[0].n, 0);
+});
+
+test("help requests (024): sent as yourself, limited, and attempts only when locked out", { skip }, async () => {
+  const sent = await as(users.learner, "insert into public.help_requests (user_id, kind, message, page) values ($1, 'problem', 'The PDF won''t load', '/courses') returning user_id", [users.other]);
+  assert.equal(sent.error, undefined);
+  assert.equal(sent.rows[0].user_id, users.learner, "user_id is always the sender");
+  assert.equal((await as(users.other, "select count(*)::int as n from public.help_requests")).rows[0].n, 0);
+  assert.equal((await as(users.admin, "select count(*)::int as n from public.help_requests where user_id = $1", [users.learner])).rows[0].n, 1);
+  assert.ok((await as(users.learner, "insert into public.help_requests (kind, message) values ('question', '  ')")).error);
+
+  const course = await makeCourse({ optional: 1 });
+  assert.match((await as(users.other, "insert into public.help_requests (kind, course_id) values ('attempts', $1)", [course])).error, /still have attempts/);
+  for (let i = 0; i < 3; i++) {
+    await asOwner("insert into public.quiz_attempts (user_id, course_id, status, score, passed, submitted_at) values ($1, $2, 'completed', 0, false, now())", [users.other, course]);
+  }
+  assert.equal((await as(users.other, "insert into public.help_requests (kind, course_id) values ('attempts', $1)", [course])).error, undefined);
+  assert.match((await as(users.other, "insert into public.help_requests (kind, course_id) values ('attempts', $1)", [course])).error, /Already asked/);
+
+  for (let i = 0; i < 4; i++) await as(users.learner, "insert into public.help_requests (kind, message) values ('question', 'Hi')");
+  assert.match((await as(users.learner, "insert into public.help_requests (kind, message) values ('question', 'Hi')")).error, /Too many/);
+  assert.equal((await as(users.learner, "update public.help_requests set message = 'x'")).count, 0);
+});

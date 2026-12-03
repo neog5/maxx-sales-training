@@ -2,6 +2,8 @@ import Link from "next/link";
 import BigTick from "@/components/BigTick";
 import StatusBadge from "@/components/StatusBadge";
 import { routes } from "@/lib/routes";
+import Arrow from "@/components/Arrow";
+import AskForAttempts from "./AskForAttempts";
 
 // The cover colour matches the badge: grey not started, orange in progress, red not passed, green done.
 function coverTone({ complete, attempted, enrolled }) {
@@ -64,7 +66,7 @@ function CourseRow({ course, tone, status, action, materialDone, reviewHref }) {
             <strong>{course.title}</strong>
             <small>{status}</small>
           </span>
-          <span className="course-row__chevron" aria-hidden="true">›</span>
+          <Arrow chevron className="course-row__chevron" />
         </Link>
       </div>
     );
@@ -178,16 +180,17 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
 
       {/* Once the material is done the main button moves on (assessment or certificate), so a second
           button keeps the material one click away. The two buttons share the row equally. */}
-      {isLocked && <p className="course-card__locked">Out of attempts. Ask your admin for more.</p>}
+      {isLocked && <p className="course-card__locked">Out of attempts</p>}
       <div className="course-card__actions">
         {action && (
-          <Link href={action.href} className={`tp-btn ${complete ? "tp-btn-ghost" : "tp-btn-primary"} course-card__action`}>
-            {action.label} <span aria-hidden="true">→</span>
+          <Link href={action.href} className={`tp-btn ${complete ? "tp-btn-success" : "tp-btn-primary"} course-card__action`}>
+            {action.label} <Arrow />
           </Link>
         )}
         {readingDone && !isLocked && action?.href !== routes.read(course.id) && (
           <Link href={routes.read(course.id)} className="tp-btn tp-btn-ghost course-card__action course-card__reread">Review course material</Link>
         )}
+        {isLocked && <AskForAttempts courseId={course.id} />}
       </div>
     </article>
     {row}

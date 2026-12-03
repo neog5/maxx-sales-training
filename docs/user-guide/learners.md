@@ -15,6 +15,7 @@ After signing in you see your courses: as tiles on a computer, as a list on a ph
 
 - **Required courses** are the ones you must complete. Your company tracks whether you've completed them.
 - **Other courses** are optional: you can take them, but they don't count toward your requirements. You only see courses that have been made available to you.
+- When a course is added for you, you get an email (**New course: …**) with a link to start it. Your admin may also email you a **Reminder** of the required courses you haven't finished.
 
 Each tile shows where you are:
 
@@ -23,10 +24,10 @@ Each tile shows where you are:
 | Not started | You haven't opened the course yet |
 | In progress | You've started the course material |
 | Not passed yet | You've taken the assessment but not passed yet |
-| Locked | You've used all your attempts; ask your admin for more |
+| Locked | You've used all your attempts; press **Ask for more attempts** |
 | Completed | You've finished the course (a large green tick also appears) |
 
-The colour at the top of each tile matches its badge: grey for not started, orange for in progress, red for not passed yet, green for completed. The tile lists the steps with a tick next to each one you've finished. The orange button always takes you to the next step: **Start course**, **Continue course**, **Take assessment** or **View certificate**. Once you've finished the material, **Review course material** opens it again.
+The colour at the top of each tile matches its badge: grey for not started, orange for in progress, red for not passed yet, green for completed. The tile lists the steps with a tick next to each one you've finished. The orange button always takes you to the next step: **Start course**, **Continue course** or **Take assessment**. Once you've passed, it turns green: **View certificate**. Once you've finished the material, **Review course material** opens it again.
 
 On a phone, tap a course to continue it. Once you've finished its material, the course shows two buttons instead: **Material** to read it again, and **Assessment** (or **Certificate**).
 
@@ -49,7 +50,7 @@ If you leave and come back, the reading questions you've already answered and th
 ### If you don't pass
 
 - You have **3 attempts**. Each retake has a fresh set of questions.
-- After 3 unsuccessful attempts the assessment locks. Your admins are told automatically and can approve 3 more. Go back over the course material in the meantime.
+- After 3 unsuccessful attempts the assessment locks. Your admins are told automatically and can approve 3 more. You can also press **Ask for more attempts** on the course (once a day). Go back over the course material in the meantime.
 
 ## Step 3: Certificate
 
@@ -64,6 +65,11 @@ Click your initials → **View profile** to see:
 - your certificates;
 - every assessment attempt, with a **Review** of your answers.
 
-## Questions?
+## Getting help
 
-If a course is missing, an assessment is locked, or your name is wrong on a certificate, contact your training admin.
+Click your initials in the top-right corner → **Get help**:
+
+- **Report a problem** if something doesn't work (a PDF won't open, a button does nothing, an error message). Say what you were doing; the page you were on is sent with it.
+- **Ask an admin** if a course is missing, your name is wrong on a certificate, or anything else about your training.
+
+The answer comes back by email.

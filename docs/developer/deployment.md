@@ -64,12 +64,12 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 ### Phase 1 · Production Supabase (business account)
 
 6. Create the production project on the business account, on the **Pro** plan (needed for video storage), in the same region as dev.
-7. Build the schema: run `supabase/setup.sql`, `supabase/requested-changes.sql`, then every `supabase/migrations/NNN_*.sql` in order, from `001` to the newest (`023` at the time of writing). Don't run the `.undo.sql` files or `seed.sql`. `node scripts/build-schema.mjs` does all of this in order, with `SUPABASE_DB_URL` set in the shell only; it refuses to run on a project that already has the tables, and checks the buckets at the end. Then check that the buckets `course-pdfs`, `course-videos` and `question-images` exist, and that `course-pdfs` and `course-videos` are private.
+7. Build the schema: run `supabase/setup.sql`, `supabase/requested-changes.sql`, then every `supabase/migrations/NNN_*.sql` in order, from `001` to the newest (`024` at the time of writing). Don't run the `.undo.sql` files or `seed.sql`. `node scripts/build-schema.mjs` does all of this in order, with `SUPABASE_DB_URL` set in the shell only; it refuses to run on a project that already has the tables, and checks the buckets at the end. Then check that the buckets `course-pdfs`, `course-videos` and `question-images` exist, and that `course-pdfs` and `course-videos` are private.
 8. Point a scratch copy of `SUPABASE_DB_URL` at the new project and run `npm run test:db` once. It runs inside a transaction that is rolled back, so it leaves nothing behind. Then remove the scratch value.
 9. Storage → Settings: raise the global upload limit to **2 GB** (needs the Owner or Administrator role), or video uploads fail.
 10. Authentication → URL Configuration: Site URL `https://training.maxxorthoportal.com`. Add `https://training.maxxorthoportal.com/reset-password` to Redirect URLs.
 11. Set up [sign-in emails (SMTP)](operations.md#sign-in-emails-smtp). Without it, confirmation and forgot-password emails don't reach anyone outside the Supabase organisation.
-12. Set up [admin email alerts](operations.md#admin-email-alerts) in Vault: `resend_api_key`, `portal_url` = `https://training.maxxorthoportal.com`, and `alert_from_email` = `Maxx Ortho Sales Training <sales-training-alerts@maxxorthoportal.com>` (see [The sender address](operations.md#the-sender-address)). Leave out `alert_subject_prefix`, so there's no `[DEV]` prefix.
+12. Set up [admin email alerts](operations.md#emails) in Vault: `resend_api_key`, `portal_url` = `https://training.maxxorthoportal.com`, and `alert_from_email` = `Maxx Ortho Sales Training <sales-training-alerts@maxxorthoportal.com>` (see [The sender address](operations.md#the-sender-address)). Leave out `alert_subject_prefix`, so there's no `[DEV]` prefix. Also set `support_email` (who gets *Report a problem*) and `reply_to_email` (where learners' replies go) — see [All Vault settings](operations.md#emails).
 
 ### Phase 2 · Production Worker (Cloudflare)
 
@@ -87,8 +87,8 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 ### Phase 4 · Go live
 
 19. Merge `dev` into `main` (only on the product owner's go-ahead). The push builds and deploys production.
-20. Smoke test on training.maxxorthoportal.com with a test learner you invite yourself: sign up from the invite email, finish one course to a certificate, check the admin emails arrive, then archive the test learner.
-21. Send the real invites (People → Invites), in batches by training group of 25–50, a few minutes apart, and check Resend's log between batches. For invite week, turn off the sign-up alert (`signup_alerts` = `off`, see [Operations](operations.md#admin-email-alerts)) and turn it back on afterwards.
+20. Smoke test on training.maxxorthoportal.com with a test learner you invite yourself: sign up from the invite email, finish one course to a certificate, check the emails arrive (invite, *New course* when you add them to a group, *Remind* from their profile, *Get help* → *Report a problem* to `support_email`, and *Ask for more attempts* after 3 failed tries), then archive the test learner.
+21. Send the real invites (People → Invites), in batches by training group of 25–50, a few minutes apart, and check Resend's log between batches. Each batch goes to Resend as one request (migration 024), and people who sign up from a group invite get one *New course* email listing that group's courses. For invite week, turn off the sign-up alert (`signup_alerts` = `off`, see [Operations](operations.md#emails)) and turn it back on afterwards.
 
 ### Phase 5 · After launch
 

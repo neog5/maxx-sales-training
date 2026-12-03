@@ -6,6 +6,7 @@ import TopNav from "@/components/TopNav";
 import { requireViewer } from "@/lib/auth";
 import { routes } from "@/lib/routes";
 import CertificateViewer from "./CertificateViewerLoader";
+import Arrow from "@/components/Arrow";
 
 export default async function CertificatePage({ params }) {
   const { id } = await params;
@@ -27,7 +28,7 @@ export default async function CertificatePage({ params }) {
       <TopNav profile={profile} />
       <main className="tp-page certificate-page tp-fade-in">
         <Link href={isOwn ? routes.courses : routes.profile(certificate.user_id)} className="tp-btn tp-btn-ghost back-link">
-          ← Back to {isOwn ? "courses" : certificate.recipient_name}
+          <Arrow direction="left" /> Back to {isOwn ? "courses" : certificate.recipient_name}
         </Link>
         <div className="page-heading certificate-heading">
           <BigTick size={72} label="Course completed" />
