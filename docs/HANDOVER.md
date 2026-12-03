@@ -37,7 +37,7 @@ Nothing secret is in the repository. `.env.local` is only on a developer's machi
 | Supabase URL and anon key | Cloudflare Worker build variables | The app (public by design; row-level security protects the data) |
 | `OPENROUTER_API_KEY` | Cloudflare Worker runtime secret | The AI suggestions API route |
 | Resend API key, sender, portal URL, support address | Supabase Vault (Project Settings → Vault) | Database emails; see [all Vault settings](developer/operations.md#emails) |
-| Resend SMTP password | Supabase → Authentication → SMTP | Sign-up confirmation and password reset emails |
+| Resend SMTP password | Supabase → Authentication → SMTP | Password reset emails (sign-up confirmation is off in production) |
 | Supabase service-role key, database password | Supabase dashboard only | Never used by the app. Only for one-off scripts run from a shell (WordPress import), never saved to a file |
 
 ## Who can do what in the app

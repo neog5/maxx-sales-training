@@ -114,7 +114,7 @@ Resend's own records sit on `send.maxxorthoportal.com`, so either way they're un
 
 ## Sign-in emails (SMTP)
 
-Supabase Auth sends the sign-up confirmation and forgot-password emails itself, separately from the admin alerts above. Its built-in sender only delivers to members of the Supabase organisation and only a few emails an hour, so every project that real people use needs its own SMTP server. Use Resend.
+Supabase Auth sends the forgot-password emails itself (and sign-up confirmations, but **Confirm email** is off in production, decided 3 Dec 2026), separately from the admin alerts above. Its built-in sender only delivers to members of the Supabase organisation and only a few emails an hour, so every project that real people use needs its own SMTP server. Use Resend.
 
 Setup, once per Supabase project:
 

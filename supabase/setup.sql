@@ -32,7 +32,7 @@ create table public.questions (
   image_url text,
   is_mandatory boolean not null default false,
   options jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) >= 2),
-  correct_index int not null check (correct_index >= 0),
+  correct_index int not null,
   explanation text not null,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -43,7 +43,7 @@ create table public.questions (
   constraint questions_mandatory_main_test_check check (
     not is_mandatory or question_type = 'main_test'
   ),
-  constraint questions_correct_index_check check (correct_index < jsonb_array_length(options))
+  constraint questions_correct_index_check check (correct_index >= 0 and correct_index < jsonb_array_length(options))
 );
 
 create table public.reading_sessions (

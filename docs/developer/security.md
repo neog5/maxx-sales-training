@@ -41,6 +41,7 @@ How the portal protects data, and what's still open.
 | **A video only has to be opened, not watched.** `mark_video_watched` is called when the video's tab opens. | Someone could open a video and move on without watching it. | Accepted: the user chose this on 25 Nov 2026. |
 | **A signed PDF link works for anyone until it expires** (up to 8 hours). | A learner could forward a link. | Shorter links, refreshed by the reader. |
 | **Question images are public.** | Anyone with an image's URL can see it, without signing in. | Make the bucket private and sign the links; past attempts store the public address, so their review pages need the same treatment. |
+| **Sign-ups don't confirm their email** (Confirm email is off in production, decided 3 Dec 2026). | Someone who knows a colleague's invited address could sign up as them before they do. | Accepted: sign-up is invite-only and invited people sign up within days. Turn Confirm email on in Supabase to close it; each sign-up then sends one email. |
 | **Refusing an uninvited sign-up isn't covered by `npm run test:db`**: the test database user can't act as Supabase Auth. | A regression would go unnoticed by the automated tests. | Manual case A8 in [TESTING.md](../TESTING.md) covers it; run it after any change to `handle_new_user`. |
 
 ## History
