@@ -19,3 +19,4 @@ First production release at training.maxxorthoportal.com, replacing the WordPres
 - Emails through Resend: course assignments, reminders, help requests, admin alerts, with a daily-limit warning and *Save without emails*.
 - WordPress courses imported; learner progress carried over on sign-up.
 - Phone layouts for the reader, assessments and admin pages.
+- Security: Next.js 16.4.6 with Cloudflare adapter 1.20.19; `npm audit` clean.

@@ -39,9 +39,9 @@ Changing a build variable needs a rebuild.
 
 ## Platform limits to keep in mind
 
-- **Worker size**: the Free plan allows 3 MB compressed (Paid: 10 MB). The build is about 1.75 MB. Check after adding dependencies with `npx wrangler deploy --dry-run` (the "gzip" figure). Keep heavy browser-only libraries behind dynamic imports.
+- **Worker size**: the Free plan allows 3 MB compressed (Paid: 10 MB). The build is about 2 MB (1.95 MB on Next 16.4.6). Check after adding dependencies with `npx wrangler deploy --dry-run` (the "gzip" figure). Keep heavy browser-only libraries behind dynamic imports.
 - **CPU time**: Free plan allows 10 ms of CPU per request (waiting on Supabase or OpenRouter doesn't count). Error 1102 in logs means it was exceeded; move to the Paid plan.
-- **Next.js version**: keep `next` within the range `@opennextjs/cloudflare` supports. Next 16.4 isn't supported by adapter 1.20.10 yet.
+- **Next.js version**: keep `next` pinned to an exact version within the range `@opennextjs/cloudflare` supports (its `peerDependencies`; adapter 1.20.19 needs Next 16.4.5 or later). Upgrade both together when `npm audit` reports a Next.js advisory. `package.json` overrides `terser` (a build-time minifier inside the adapter) to a patched version; drop the override once the adapter ships it.
 - **PDF size for AI suggestions**: 5 MiB with the free `cloudflare-ai` parser. Compress larger PDFs or use `OPENROUTER_PDF_ENGINE=mistral-ocr` (paid). Uploads are capped at 50 MB and the reader works at any size. The Worker never downloads PDFs (OpenRouter fetches them by URL), so memory isn't a concern. If that ever changes, PDFs over about 20 MB could exhaust the 128 MB Worker memory.
 - **Private PDFs**: the `course-pdfs` bucket is private (migration 013). OpenRouter gets a signed link that works for 15 minutes.
 
