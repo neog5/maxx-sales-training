@@ -145,6 +145,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .site-nav__menu-link > span { width: 15px; color: var(--faint); text-align: center; }
 .site-nav__menu-link:hover { color: var(--text); background: var(--surface2); }
 .site-nav__menu-link.is-signout:hover { color: var(--danger); background: var(--danger-dim); }
+.site-nav__menu-version { padding: 8px 11px 2px; border-top: 1px solid var(--divider); margin-top: 5px; color: var(--faint); font-size: 12px; }
 
 /* Admin tabs and page headings */
 .admin-nav { max-width: var(--page-max); margin: 0 auto; padding: 20px 24px 0; }

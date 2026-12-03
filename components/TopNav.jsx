@@ -145,6 +145,7 @@ export default function TopNav({ profile }) {
               <button type="button" className="site-nav__menu-link is-signout" onClick={signOut}>
                 <span aria-hidden="true">↗</span> Sign out
               </button>
+              <div className="site-nav__menu-version">v{process.env.NEXT_PUBLIC_APP_VERSION}</div>
             </div>
           </div>
         </div>

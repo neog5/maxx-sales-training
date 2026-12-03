@@ -86,7 +86,7 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 
 ### Phase 4 · Go live
 
-19. Merge `dev` into `main` (only on the product owner's go-ahead). The push builds and deploys production.
+19. Merge `dev` into `main` (only on the product owner's go-ahead). The push builds and deploys production. Tag the merge commit `v1.0.0` and push the tag (`git tag v1.0.0 && git push origin v1.0.0`); see [CHANGELOG.md](../../CHANGELOG.md).
 20. Smoke test on training.maxxorthoportal.com with a test learner you invite yourself: sign up from the invite email, finish one course to a certificate, check the emails arrive (invite, *New course* when you add them to a group, *Remind* from their profile, *Get help* → *Report a problem* to `support_email`, and *Ask for more attempts* after 3 failed tries), then archive the test learner.
 21. Send the real invites (about 450–500 people) **yourself, from Outlook**, so the Resend free plan (100 emails a day) isn't needed for them. Decided 3 Dec 2026.
    - **Before (Supabase):** Authentication → Sign In / Providers → Email: turn **Confirm email** off, so signing up sends no email. Password-reset emails still go through Resend (custom SMTP), a few a day.
@@ -111,6 +111,7 @@ Not done yet (updated 27 Nov 2026). Production is training.maxxorthoportal.com. 
 
 ## Before every release
 
+- Bump `version` in `package.json` and add a [CHANGELOG.md](../../CHANGELOG.md) entry; tag the release on `main` as `vX.Y.Z`.
 - `npm run check` passes (lint, unit tests, build).
 - `npm run test:db` passes against the dev database if any SQL changed.
 - Walk the relevant parts of the manual test plan in [TESTING.md](../TESTING.md).
