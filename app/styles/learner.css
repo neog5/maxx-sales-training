@@ -82,6 +82,54 @@
   .reading-workspace { grid-template-columns: 1fr; }
   .reading-question-panel { position: static; max-height: none; overflow: visible; }
 }
+/* Tablets and up: one slim row above the reader (back, title, next step). The next step sits on
+   its right, so the bottom bar is for phones only. */
+@media (min-width: 681px) {
+  .reading-shell { padding-top: 16px; }
+  .reading-header { flex-direction: row; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 12px; }
+  .reading-header h1 { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 22px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+  .reading-header { position: relative; }
+  .reading-header__step { flex: 0 0 auto; padding-bottom: 0; }
+  .reading-footer { display: none; }
+  .reading-header .reading-header__panel { right: 0; z-index: 30; }
+}
+/* What's left, opening the Progress card: phones (in the slim bar) and tablets (in the top row),
+   where the card can't sit beside the reader. */
+.reading-phonebar__progress { flex: 0 0 auto; min-height: 32px; padding: 0 11px; border: 0; border-radius: 999px; background: var(--accent-dim); color: var(--accent-strong); font: inherit; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.reading-phonebar__progress.is-done { background: var(--success-dim); color: var(--success); }
+.reading-phonebar__progress[aria-expanded="true"] { background: var(--accent); color: #fff; }
+.reading-phonebar__panel { position: absolute; top: calc(100% + 6px); right: 10px; width: min(300px, calc(100vw - 20px)); padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; animation: checkpointSheetUp .2s ease-out; }
+.reading-phonebar__panel .reading-status-card { box-shadow: 0 12px 36px rgba(17,35,69,.22); }
+.reading-header__progress, .reading-header__panel { display: none; }
+@media (min-width: 681px) and (max-width: 1100px) {
+  .reading-header__step { display: none; }
+  .reading-header__progress, .reading-header__panel { display: block; }
+  .reading-question-panel > .reading-status-card { display: none; }
+  /* The reader's row takes the spare height; the question panel's row below is (nearly) empty. */
+  .fills-screen .reading-workspace { grid-template-rows: 1fr auto; }
+}
+.reading-header__back { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--accent-strong); font-size: 18px; font-weight: 700; text-decoration: none; transition: border-color .15s, background .15s; }
+.reading-header__back:hover { border-color: var(--accent); background: var(--accent-dim); }
+.reading-header__action { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 14px; }
+.reading-header__action > span:not(.reading-footer__done) { color: var(--dim); font-size: 15px; }
+.reading-header__action .tp-btn { flex: 0 0 auto; min-height: 38px; padding: 8px 16px; }
+
+/* Tablets and up: the reading page fills the screen below the site header (83px) and the reader
+   (PDF or video) takes whatever height is left, so nothing needs scrolling on arrival. On very
+   short screens the reader keeps a readable minimum and the page scrolls instead. */
+@media (min-width: 681px) {
+  .reading-shell.fills-screen { min-height: calc(100dvh - 84px); display: flex; flex-direction: column; padding-bottom: 16px; }
+  .fills-screen .reading-workspace { flex: 1 1 0; }
+  .fills-screen .reading-workspace > section { align-self: stretch; display: flex; flex-direction: column; }
+  .fills-screen .reader-frame { flex: 1 1 0; min-height: 390px; display: flex; flex-direction: column; }
+  .fills-screen .reader-frame > .pdf-viewer-shell { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .fills-screen .pdf-stage { flex: 1 1 0; min-height: 0; display: flex; }
+  .fills-screen .pdf-scroll-region { flex: 1 1 0; height: auto; min-height: 0; min-width: 0; }
+  .fills-screen .pdf-empty-state, .fills-screen .pdf-error-state { flex: 1 1 0; min-height: 0; }
+  /* A video shrinks to fit the space, keeping its shape (dark bars at the sides if needed). */
+  .fills-screen .video-stage { position: relative; flex: 1 1 0; min-height: 0; }
+  .fills-screen .video-stage video { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: contain; }
+}
 
 /* PDF reader */
 .pdf-viewer-shell { overflow: hidden; background: #dfe5ec; color: #fff; }
@@ -230,12 +278,6 @@
   .reading-phonebar__back { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 10px; color: var(--accent-strong); font-size: 22px; font-weight: 700; text-decoration: none; }
   .reading-phonebar__back:active { background: var(--accent-dim); }
   .reading-phonebar__title { flex: 1; min-width: 0; overflow: hidden; color: var(--surface-dark); font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-  .reading-phonebar__progress { flex: 0 0 auto; min-height: 32px; padding: 0 11px; border: 0; border-radius: 999px; background: var(--accent-dim); color: var(--accent-strong); font: inherit; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
-  .reading-phonebar__progress { white-space: nowrap; }
-  .reading-phonebar__progress.is-done { background: var(--success-dim); color: var(--success); }
-  .reading-phonebar__progress[aria-expanded="true"] { background: var(--accent); color: #fff; }
-  .reading-phonebar__panel { position: absolute; top: calc(100% + 6px); right: 10px; width: min(300px, calc(100vw - 20px)); padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; animation: checkpointSheetUp .2s ease-out; }
-  .reading-phonebar__panel .reading-status-card { box-shadow: 0 12px 36px rgba(17,35,69,.22); }
 
   /* Fill the rest of the screen: workspace → section → card → PDF stage, each flexing. */
   .reading-workspace { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; }

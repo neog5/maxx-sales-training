@@ -33,11 +33,11 @@ On a phone, tap a course to continue it. Once you've finished its material, the 
 
 ## Step 1: Course material
 
-1. Go through the course material: PDFs, videos, or both. Scroll through a PDF, and pinch (or use the zoom slider, or **−** / **+**) to zoom. Click the **%** to switch between fitting the page width and showing the whole page. On a computer, **Full screen** and **Open PDF ↗** are in the bar above the pages.
+1. Go through the course material: PDFs, videos, or both. Scroll through a PDF, and pinch (or use the zoom slider, or **−** / **+**) to zoom. A PDF opens showing a whole page; click the **%** to switch between that and fitting the page width. On a computer, **Full screen** and **Open PDF ↗** are in the bar above the pages.
 2. Some courses have several PDFs or videos. They appear as numbered tabs (a list on phones), and a green tick marks the ones you've done. Use **Next** and **←** to go through them in order, or pick one to jump. You need to open every PDF and every video. In a video you can skip ahead and change the speed up to 2×; it counts as soon as you open it.
 3. As you scroll, **reading questions** appear at certain pages. Answer each one correctly to keep going. If you get one wrong, read the explanation and try again.
-4. Courses with PDFs have a **minimum reading time** (videos don't). The Progress panel shows your time, reading questions, PDFs and videos (on a phone, tap what's left in the top bar to see it). The timer keeps running while a reading question is open.
-5. When everything is done, click **Start assessment →**. For a course with no assessment, click **Finish and get certificate →**.
+4. Courses with PDFs have a **minimum reading time** (videos don't). The Progress panel shows your time, reading questions, PDFs and videos (on a phone or tablet, tap what's left at the top to see it). The timer keeps running while a reading question is open.
+5. When everything is done, click **Start assessment →** (top right; at the bottom on a phone). For a course with no assessment, click **Finish and get certificate →**.
 
 If you leave and come back, the reading questions you've already answered and the videos you've finished stay done, but the PDFs you opened and the on-screen timer start again.
 

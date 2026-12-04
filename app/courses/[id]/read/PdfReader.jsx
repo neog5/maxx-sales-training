@@ -54,7 +54,8 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
   const [loadedPages, setLoadedPages] = useState(null);
   const [readerWidth, setReaderWidth] = useState(0);
   const [readerHeight, setReaderHeight] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  // null until the learner picks a zoom: then it's fit page (below), which follows the reader's size.
+  const [chosenZoom, setZoom] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isPanning, setIsPanning] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -69,7 +70,8 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
   const pages = loadedPages?.pdfDocument === pdfDocument ? loadedPages.pages : null;
   const sidePanel = isFullscreen && fullscreenPanel ? fullscreenPanel : null;
   // Fit page: the zoom at which the tallest page fits the reader's height, so a whole page can
-  // be seen (never more than fit width, 100%). Zoom out goes at least that far.
+  // be seen (never more than fit width, 100%). It's where a PDF opens, and zoom out goes at least
+  // that far.
   let fitPageZoom = 1;
   if (pages && readerWidth && readerHeight) {
     const availableWidth = Math.max(readerWidth - pageGutter(readerWidth), 280);
@@ -80,6 +82,7 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
     const fitPage = Math.floor(((readerHeight - pagePadding(readerWidth)) / (availableWidth * tallest)) * 100) / 100;
     fitPageZoom = Math.max(LOWEST_ZOOM, Math.min(1, fitPage));
   }
+  const zoom = chosenZoom ?? fitPageZoom;
   const minZoom = Math.min(MIN_ZOOM, fitPageZoom);
   // The % button switches between fit width and fit page. Fit page lines up the top of the page
   // being read with the top of the reader, so that page is the one shown whole.
@@ -91,7 +94,7 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
     }
     const reader = scrollRef.current;
     if (reader) anchorRef.current = { page: String(currentPageRef.current), x: 0.5, y: 0, fx: reader.clientWidth / 2, fy: pagePadding(readerWidth) / 2 };
-    setZoom(fitPageZoom);
+    setZoom(null);
   }
 
   // Fullscreen uses the browser's own API (Esc also exits). It's for laptops and tablets:
@@ -177,11 +180,13 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
       let screenHeight = window.innerHeight;
       const fullscreen = document.fullscreenElement || document.webkitFullscreenElement;
       for (const bar of document.querySelectorAll("[data-covers-pdf]")) {
-        if (fullscreen && !fullscreen.contains(bar)) continue;
+        if ((fullscreen && !fullscreen.contains(bar)) || !bar.offsetHeight) continue;
         const style = getComputedStyle(bar);
         if (style.position === "sticky" || style.position === "fixed") screenHeight -= bar.offsetHeight + (parseFloat(style.bottom) || 0);
       }
-      setReaderWidth(Math.round(reader.clientWidth));
+      // Rounded down: with display scaling the width can be fractional, and rounding up made the
+      // pages a fraction of a pixel too wide, which showed a horizontal scrollbar.
+      setReaderWidth(Math.floor(reader.getBoundingClientRect().width) - (reader.offsetWidth - reader.clientWidth));
       setReaderHeight(Math.round(Math.min(reader.clientHeight, screenHeight)));
     }
     const observer = new ResizeObserver(measure);
@@ -237,6 +242,7 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
   // scroll position never jumps back to page 1. Only pages within about a screen of the view
   // are drawn; pages further away are emptied to save memory and drawn again on the way back.
   const captureAnchorEvent = useEffectEvent(captureAnchor);
+  const fitPageModeEvent = useEffectEvent(() => chosenZoom === null);
   const applyAnchorEvent = useEffectEvent(applyAnchor);
   const selectPageEvent = useEffectEvent((pageNumber) => selectPage(pageNumber));
   const renderFailed = useEffectEvent((cause) => {
@@ -249,7 +255,11 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
     if (!pages || !readerWidth || !pageContainer || !reader) return;
 
     const rebuilding = builtPagesRef.current !== pages;
-    const anchor = rebuilding ? null : (anchorRef.current || captureAnchorEvent());
+    // At fit page (no zoom picked), a resize keeps the page being read whole: its top lines up
+    // with the top of the reader. Otherwise the spot in the middle stays put.
+    const anchor = rebuilding ? null : (anchorRef.current || (fitPageModeEvent()
+      ? { page: String(currentPageRef.current), x: 0.5, y: 0, fx: reader.clientWidth / 2, fy: pagePadding(readerWidth) / 2 }
+      : captureAnchorEvent()));
     anchorRef.current = null;
     if (rebuilding) {
       pageContainer.replaceChildren();
@@ -484,7 +494,9 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
     const reader = scrollRef.current;
     const page = pagesRef.current?.querySelector(`[data-page="${pageNumber}"]`);
     if (!reader || !page) return;
-    reader.scrollTo({ top: Math.max(page.offsetTop - 20, 0), behavior });
+    // Measured inside the reader (offsetTop counts from the web page, which overshot by everything above it).
+    const top = reader.scrollTop + page.getBoundingClientRect().top - reader.getBoundingClientRect().top - pagePadding(readerWidth) / 2;
+    reader.scrollTo({ top: Math.max(top, 0), behavior });
     selectPage(pageNumber);
   }
 
@@ -551,7 +563,7 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
           </div>
           <div className="pdf-toolbar-divider" />
           <div className="pdf-control-group" aria-label="Zoom controls">
-            <ToolbarButton aria-label="Zoom out" title="Zoom out (or pinch)" disabled={status !== "ready" || zoom <= minZoom} onClick={() => setZoom((value) => stepZoom(value, -1, minZoom))}>−</ToolbarButton>
+            <ToolbarButton aria-label="Zoom out" title="Zoom out (or pinch)" disabled={status !== "ready" || zoom <= minZoom} onClick={() => setZoom(stepZoom(zoom, -1, minZoom))}>−</ToolbarButton>
             <input
               type="range"
               className="pdf-zoom-slider"
@@ -565,7 +577,7 @@ export default function PdfReader({ url, title, onPageChange, fullscreenPanel = 
               value={zoomToSlider(clampZoom(shownZoom, minZoom), minZoom)}
               onChange={slideZoom}
             />
-            <ToolbarButton aria-label="Zoom in" title="Zoom in (or pinch)" disabled={status !== "ready" || zoom >= MAX_ZOOM} onClick={() => setZoom((value) => stepZoom(value, 1, minZoom))}>+</ToolbarButton>
+            <ToolbarButton aria-label="Zoom in" title="Zoom in (or pinch)" disabled={status !== "ready" || zoom >= MAX_ZOOM} onClick={() => setZoom(stepZoom(zoom, 1, minZoom))}>+</ToolbarButton>
             <ToolbarButton className="pdf-zoom-value" aria-label={toFitPage ? "Fit page" : "Fit width"} title={toFitPage ? "Fit page" : "Fit width"} disabled={status !== "ready" || (zoom === 1 && !toFitPage)} onClick={toggleFit}>{Math.round(shownZoom * 100)}%</ToolbarButton>
           </div>
           {canFullscreen && (
