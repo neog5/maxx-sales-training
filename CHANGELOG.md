@@ -8,6 +8,10 @@ Versions follow [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 To release: bump `version` in `package.json` (`npm version patch|minor|major --no-git-tag-version`), add an entry below, merge `dev` into `main`, then tag the merge commit `vX.Y.Z` and push the tag. The version shows at the bottom of the account menu.
 
+## 1.0.2 — migration runner
+
+- `scripts/run-migration.mjs` runs one migration on an existing database in one transaction, with `--dry-run`. No change for learners or admins.
+
 ## 1.0.1 — email design
 
 - Every email shares one branded layout (logo band, heading, one button) that holds up in Outlook, with shorter wording. Single-course emails open the course. Needs migration 026 on the database.
