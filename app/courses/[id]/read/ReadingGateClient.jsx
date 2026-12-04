@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import BackToCourses from "@/components/BackToCourses";
 import BigTick from "@/components/BigTick";
 import { shuffleOptions } from "@/lib/assessment";
 import { formatMinutes, plural } from "@/lib/format";
@@ -237,8 +236,27 @@ export default function ReadingGateClient({ course, materials, review = false, c
     videos: videos.length ? { opened: videos.length - unopenedVideos, total: videos.length } : null,
   };
 
+  // What to do next (move on), or what went wrong. Only shown when there's something to say; what's
+  // left while reading is in the Progress card. In the top row on bigger screens, at the bottom on phones.
+  const action = (review || done || completing || progressError || saveError) && (review ? (
+    <>
+      <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> Done</span>
+      <Link href={reviewNext.href} className={`tp-btn ${certificateId ? "tp-btn-success" : "tp-btn-primary"}`}>{reviewNext.label}{reviewNext.arrow && <Arrow />}</Link>
+    </>
+  ) : (
+    <>
+      {done && !progressError && !saveError
+        ? <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> {footerMessage}</span>
+        : <span>{footerMessage}</span>}
+      <button type="button" className="tp-btn tp-btn-primary" disabled={!done || !sessionId || completing || Boolean(progressError)} onClick={proceed}>
+        {footerLabel()}
+      </button>
+    </>
+  ));
+
   return (
-    <main className="reading-shell tp-fade-in">
+    // On laptops the reader fills the rest of the screen (learner.css .fills-screen).
+    <main className="reading-shell tp-fade-in fills-screen">
       {/* Phones only (learner.css): one slim bar in place of the site header, back link and title. */}
       <div className="reading-phonebar">
         <Link href={routes.courses} className="reading-phonebar__back" aria-label="Back to courses"><Arrow direction="left" /></Link>
@@ -257,12 +275,27 @@ export default function ReadingGateClient({ course, materials, review = false, c
           </div>
         )}
       </div>
+      {/* One slim row above the reader: back, title, and the next step (or where you are). */}
       <header className="reading-header">
-        <div>
-          <BackToCourses />
-          <h1 className="tp-display">{course.title}</h1>
-        </div>
-        {!review && <div className="reading-header__step"><span>1</span> Course material <Arrow className="reading-header__arrow" /> <span>2</span> {viewOnly ? "Certificate" : "Assessment"}</div>}
+        <Link href={routes.courses} className="reading-header__back" aria-label="Back to courses" title="Back to courses"><Arrow direction="left" /></Link>
+        <h1 className="tp-display" title={course.title}>{course.title}</h1>
+        {action
+          ? <div className="reading-header__action">{action}</div>
+          : !review && (
+            <>
+              <div className="reading-header__step"><span>1</span> Course material <Arrow className="reading-header__arrow" /> <span>2</span> {viewOnly ? "Certificate" : "Assessment"}</div>
+              {/* Tablets (learner.css): what's left, opening the Progress card, as on phones. */}
+              <button type="button" className={`reading-phonebar__progress reading-header__progress${done ? " is-done" : ""}`} aria-expanded={showProgress} aria-controls="reading-progress-panel-top"
+                aria-label={`Progress: ${leftLabel()}`} onClick={() => setShowProgress((open) => !open)}>
+                {leftLabel()}
+              </button>
+            </>
+          )}
+        {showProgress && !review && (
+          <div id="reading-progress-panel-top" className="reading-phonebar__panel reading-header__panel" role="region" aria-label="Progress" onClick={() => setShowProgress(false)}>
+            <ReadingProgressCard {...progress} />
+          </div>
+        )}
       </header>
 
       <div className={`reading-workspace${review ? " is-review" : ""}`}>
@@ -339,27 +372,8 @@ export default function ReadingGateClient({ course, materials, review = false, c
         )}
       </div>
 
-      {/* The bar only appears when there's something to do (move on) or something went wrong;
-          what's left while reading is in the Progress card. */}
-      {(review || done || completing || progressError || saveError) && (
-      <div className="reading-footer">
-        {review ? (
-          <>
-            <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> Done</span>
-            <Link href={reviewNext.href} className={`tp-btn ${certificateId ? "tp-btn-success" : "tp-btn-primary"}`}>{reviewNext.label}{reviewNext.arrow && <Arrow />}</Link>
-          </>
-        ) : (
-          <>
-            {done && !progressError && !saveError
-              ? <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> {footerMessage}</span>
-              : <span>{footerMessage}</span>}
-            <button type="button" className="tp-btn tp-btn-primary" disabled={!done || !sessionId || completing || Boolean(progressError)} onClick={proceed}>
-              {footerLabel()}
-            </button>
-          </>
-        )}
-      </div>
-      )}
+      {/* Phones only (learner.css): the same next step, at the bottom. */}
+      {action && <div className="reading-footer" data-covers-pdf>{action}</div>}
     </main>
   );
 }

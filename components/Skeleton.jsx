@@ -256,10 +256,10 @@ export function ReadingSkeleton() {
   return (
     <SkeletonPage>
       <TopNavSkeleton />
-      <main className="reading-shell">
-        <BackLink />
+      <main className="reading-shell fills-screen">
         <header className="reading-header">
-          <div><h1 className="tp-display"><T w="min(420px, 70vw)" h={26} /></h1></div>
+          <span className="reading-header__back" aria-hidden="true" />
+          <h1 className="tp-display"><T w="min(420px, 70vw)" h={22} /></h1>
           <div className="reading-header__step"><span>1</span> Course material <Arrow className="reading-header__arrow" /> <span>2</span> <T w={84} h={13} /></div>
         </header>
         <div className="reading-workspace">
