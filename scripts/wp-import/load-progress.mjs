@@ -7,7 +7,8 @@
 //   node scripts/wp-import/load-progress.mjs <env file> --apply            writes it
 //   node scripts/wp-import/load-progress.mjs <env file> --apply --email a@x.com,b@x.com
 //
-// The env file needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Safe to rerun:
+// The env file needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY; a value left
+// empty in the file is taken from the shell instead ($env:SUPABASE_SERVICE_ROLE_KEY = '...'). Safe to rerun:
 // rows are matched by email and WordPress course, and existing ones are left alone.
 import fs from "node:fs";
 import path from "node:path";
@@ -22,8 +23,10 @@ const onlyEmails = flags.includes("--email")
   ? new Set(flags[flags.indexOf("--email") + 1].split(",").map((email) => email.trim().toLowerCase()))
   : null;
 
-const env = parseEnv(fs.readFileSync(envFile, "utf8"));
-if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error(`${envFile} needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY`);
+const fileEnv = parseEnv(fs.readFileSync(envFile, "utf8"));
+const setting = (name) => fileEnv[name] || process.env[name];
+const env = { NEXT_PUBLIC_SUPABASE_URL: setting("NEXT_PUBLIC_SUPABASE_URL"), SUPABASE_SERVICE_ROLE_KEY: setting("SUPABASE_SERVICE_ROLE_KEY") };
+if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error(`Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in ${envFile} or in the shell`);
 const supabase = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const check = (result) => {
   if (result.error) throw new Error(result.error.message);
