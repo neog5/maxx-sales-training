@@ -31,7 +31,7 @@ All questions are imported as main test questions with the placeholder explanati
 | KNEE-PRIMARY-TECH | Freedom Primary Knee Technique | PDF (MXO-MP00005 R12, from the official folder; WordPress had R11) | 12 | Ready |
 | KNEE-PARTIAL-TECH | Freedom Partial Knee Technique | PDF (MXO-MP00054 R01) | 8 | Ready |
 | KNEE-REVISION-TECH | Revision Knee Surgical Technique | PDF (MXO-MP00023 R07, 5.8 MB) | 20 | Ready |
-| KNEE-KNOWLEDGE | Freedom Knee Knowledge Base | Google Slides (PDF from PowerPoint) | 18 | Ready |
+| KNEE-KNOWLEDGE | Freedom Knee Knowledge Base | PDF from the official folder's PowerPoint (saved 2 Dec 2026, updated MC compatibility chart) | 18 | Ready |
 | KNEE-ANATOMY | Knee Anatomy and Kinematics | Google Slides (PDF from PowerPoint) | 13 (14 minus 1 duplicate) | Ready |
 | HIP-ANATOMY | Hip Anatomy | Google Slides (PDF from PowerPoint) | 8 | Ready |
 | HIP-KNOWLEDGE | Libertas Hip Knowledge Base | Google Slides (PDF from PowerPoint) | 8 | Ready |
@@ -86,7 +86,7 @@ WordPress linked to these published Slides decks. All of them are now PDFs in `t
 | `337-2-fire-safety.pdf` | [Fire Safety](https://docs.google.com/presentation/d/e/2PACX-1vSpHM2FSSlPXosa8XnLtpo1QjMtJUjUT3znHs3Kdl6OkglGtWr3ROparydGytNbRmLn0BgxuBUkWzVW/pub) |
 | `337-3-national-patient-safety-goals.pdf` | [National Patient Safety Goals](https://docs.google.com/presentation/d/e/2PACX-1vQkheDCG_fS9eC0L6a5d9GpT4izzJNIVRlAHt9qo_fC_4VEGniGpcElGloPIkOl4fnbHdKGp_2G6U6L/pub) |
 
-The first 4 were exported from PowerPoint to PDF on 2026-11-04 and imported. On 2026-12-02 the rest were exported the same way from the official content folder (OneDrive "Sales Training"; Hospital Protocol and Safety decks are in its "Beckie Files" subfolder) and imported into dev. PDFs keep WordPress's order.
+The first 4 were exported from PowerPoint to PDF on 2026-11-04 and imported. On 2026-12-02 the rest were exported the same way from the official content folder (OneDrive "Sales Training"; Hospital Protocol and Safety decks are in its "Beckie Files" subfolder) and imported into dev. PDFs keep WordPress's order. On 2026-12-03 the four early decks were compared with the official folder: Knee Anatomy, Hip Anatomy and Hip Knowledge Base match (unchanged since 2025), but Freedom Knee Knowledge Base had been updated on 2 Dec (slide 19, MC Insert Compatibility Chart: baseplates 3 and 4 now fit 4 femoral sizes), so its PDF was re-exported from the official copy before the production import. No quiz question depends on that chart.
 
 That folder also has the question lists as Word files; they match the WordPress questions. Not imported from it: the "Archive - Do Not Use" subfolder, the Primary Knee and Revision Knee sales training call decks (not on WordPress), the PCK technique R01 (WordPress had the newer R02), and the planning and surgeon database spreadsheets.
 
