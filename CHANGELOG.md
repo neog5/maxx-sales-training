@@ -8,6 +8,12 @@ Versions follow [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 To release: bump `version` in `package.json` (`npm version patch|minor|major --no-git-tag-version`), add an entry below, merge `dev` into `main`, then tag the merge commit `vX.Y.Z` and push the tag. The version shows at the bottom of the account menu.
 
+## 1.0.1 — email design
+
+- Every email shares one branded layout (logo band, heading, one button) that holds up in Outlook, with shorter wording. Single-course emails open the course. Needs migration 026 on the database.
+- Matching password-reset email template for Supabase Auth.
+- Course and progress loaders take the database key from the shell only.
+
 ## 1.0.0 — production launch
 
 First production release at training.maxxorthoportal.com, replacing the WordPress training site.
