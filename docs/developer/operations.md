@@ -131,7 +131,7 @@ Setup, once per Supabase project:
 
 2. **Authentication → Rate Limits**: raise *Rate limit for sending emails* if needed; Supabase starts custom SMTP at 30 an hour.
 3. **Authentication → URL Configuration**: Site URL is the portal address, and Redirect URLs include `<portal>/reset-password` (dev also `http://localhost:3000/reset-password`). A missing redirect sends people to the home page instead of the reset form.
-4. Optional: **Authentication → Emails → Templates → Reset Password**: set a clearer subject such as "Reset your Maxx Sales Training password". Keep the `{{ .ConfirmationURL }}` link.
+4. **Authentication → Emails → Templates → Reset Password**: subject `Reset your Maxx Sales Training password`; body: paste [email-templates/reset-password.html](email-templates/reset-password.html), which matches the portal's other emails. It uses `{{ .ConfirmationURL }}` and `{{ .SiteURL }}` (for the logo), so the Site URL in step 3 must be right.
 
 To test, use **Forgot password?** on the sign-in page and open the emailed link in the same browser. Failed sends show under **Logs → Auth**.
 
