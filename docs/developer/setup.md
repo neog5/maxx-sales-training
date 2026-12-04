@@ -47,6 +47,7 @@ For a **new** Supabase project, run these files in the SQL Editor, in this order
 | `supabase/migrations/023_wordpress_progress.sql` | WordPress progress waits by email and becomes training records on sign-up; switch to stop sign-up alerts |
 | `supabase/migrations/024_learner_emails_and_help.sql` | Emails people when a course becomes theirs; admin reminders; *Get help* and *Ask for more attempts* messages; every email sent through Resend's batch endpoint |
 | `supabase/migrations/025_email_choice.sql` | Changes can be saved without emailing (`send_emails`); daily email count and `email_preview()` so the app warns before going over the Resend limit. Its undo needs 024 run again afterwards |
+| `supabase/migrations/026_email_design.sql` | One branded layout for every email (logo band, heading, button) and tighter wording. Who gets what is unchanged |
 | `supabase/seed.sql` | Optional: one fictional sample course, `DEMO-101` |
 
 Skip the `*.undo.sql` files; they reverse a migration. For an **existing** database, run only the migrations it doesn't have yet. Never rerun `setup.sql` against a database that has data. See [Database changes](operations.md#database-changes).

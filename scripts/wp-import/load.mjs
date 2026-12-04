@@ -5,7 +5,8 @@
 //   node scripts/wp-import/load.mjs <env file> --apply --only KNEE-ANATOMY
 //
 // The env file needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (Supabase →
-// Project Settings → API). Courses are created hidden (given to nobody); give each one to
+// Project Settings → API). A value left empty in the file is taken from the shell instead
+// ($env:SUPABASE_SERVICE_ROLE_KEY = '...'), so the key needn't be saved anywhere. Courses are created hidden (given to nobody); give each one to
 // training groups or people from its admin page after checking it.
 //
 // Safe to rerun: courses are matched by code, decks by title and questions by text, and
@@ -21,8 +22,10 @@ if (!envFile) throw new Error("Usage: node scripts/wp-import/load.mjs <env file>
 const apply = flags.includes("--apply");
 const only = flags.includes("--only") ? flags[flags.indexOf("--only") + 1] : null;
 
-const env = parseEnv(fs.readFileSync(envFile, "utf8"));
-if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error(`${envFile} needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY`);
+const fileEnv = parseEnv(fs.readFileSync(envFile, "utf8"));
+const setting = (name) => fileEnv[name] || process.env[name];
+const env = { NEXT_PUBLIC_SUPABASE_URL: setting("NEXT_PUBLIC_SUPABASE_URL"), SUPABASE_SERVICE_ROLE_KEY: setting("SUPABASE_SERVICE_ROLE_KEY") };
+if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error(`Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in ${envFile} or in the shell`);
 const supabase = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
 const dir = path.resolve("tmp/wp-import");

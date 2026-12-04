@@ -129,6 +129,8 @@ UI: `SuggestionLauncher.jsx` and `SuggestionPanel.jsx`. Server: `app/api/admin/q
 
 The database sends every email itself through Resend, from triggers and functions, so emails go out whatever happens in the browser. A sending failure only logs a warning and never blocks the change behind it. Since migration 024 everything goes through Resend's batch endpoint (100 emails per request), so a bulk change is one request; Resend allows 10 requests a second per team. Setup is in [Operations](operations.md#emails).
 
+Every email shares one look (migration 026): the Maxx logo on a blue band, a heading, short text, one orange button. The password-reset email (sent by Supabase Auth) uses the same look from [email-templates/reset-password.html](email-templates/reset-password.html).
+
 **To admins** (every admin and super admin who isn't archived, at most 50):
 
 - **New sign-up: {name}**, when a profile is created (switch: `signup_alerts`).
@@ -140,8 +142,8 @@ The database sends every email itself through Resend, from triggers and function
 **To learners** (migration 024):
 
 - **Invites**: *Create your account* link (one batch per invite list).
-- **New course: {title}** / **New course available: {title}** (optional) / **{n} new courses for you**: when a course becomes theirs, given to them or their group, when they join a group with courses (including signing up from a group invite), when an optional course becomes required, when a course they're given is switched on, or when a course becomes required for everyone. Not sent for a course they could already open, already finished, or that is off or archived. Switch: `course_emails`.
-- **Reminder: {n} courses to finish**: sent by an admin (below).
+- **New course: {title}** (button opens the course) / **New course available: {title}** (optional) / **{n} new courses for you**: when a course becomes theirs, given to them or their group, when they join a group with courses (including signing up from a group invite), when an optional course becomes required, when a course they're given is switched on, or when a course becomes required for everyone. Not sent for a course they could already open, already finished, or that is off or archived. Switch: `course_emails`.
+- **Reminder: {n} required courses to finish**: sent by an admin (below).
 
 **Staying under the daily limit** (migration 025). Resend's free plan sends 100 emails a day and refuses the rest. `email_sends` counts what went out today. Before a change that emails people (giving courses to people or groups, an optional course made required, adding people to a group with courses, switching a course on, making it required for everyone, sending invites), `components/emailChoice.js` calls `email_preview()`. If the change would go over the day's limit it asks *Save it without emails and let them know yourself?*; **Save without emails** writes `send_emails = false` with the change. The invite form also has an **Email invites** tick box: unticked, invites are saved as "not emailed" and the success message gives the sign-up link to send yourself. Reminders aren't checked (they're for the 30–40 people behind, well under the limit). Set `daily_email_limit` = `none` in Vault on a paid plan.
 
