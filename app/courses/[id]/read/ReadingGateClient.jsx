@@ -342,7 +342,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
       {/* The bar only appears when there's something to do (move on) or something went wrong;
           what's left while reading is in the Progress card. */}
       {(review || done || completing || progressError || saveError) && (
-      <div className="reading-footer">
+      <div className="reading-footer" data-covers-pdf>
         {review ? (
           <>
             <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> Done</span>

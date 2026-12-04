@@ -99,6 +99,13 @@
 .pdf-toolbar-button:hover:not(:disabled) { background: rgba(255,255,255,.12); color: #fff; }
 .pdf-toolbar-button:disabled { color: rgba(255,255,255,.28); cursor: not-allowed; }
 .pdf-zoom-value { width: 52px; font: 600 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
+.pdf-zoom-slider { width: 110px; height: 30px; margin: 0; padding: 0 10px; border-right: 1px solid rgba(255,255,255,.12); background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.pdf-zoom-slider:disabled { cursor: not-allowed; opacity: .4; }
+.pdf-zoom-slider::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.28); }
+.pdf-zoom-slider::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.28); }
+.pdf-zoom-slider::-webkit-slider-thumb { width: 13px; height: 13px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); -webkit-appearance: none; }
+.pdf-zoom-slider::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.pdf-zoom-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .pdf-page-counter { min-width: 54px; height: 30px; padding: 0 7px; display: flex; align-items: center; justify-content: center; gap: 5px; border-right: 1px solid rgba(255,255,255,.12); color: #aebed0; font: 500 13px/1 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; }
 .pdf-page-counter b { color: #fff; font-weight: 600; }
 .pdf-toolbar-divider { width: 1px; height: 22px; margin: 0 1px; background: rgba(255,255,255,.13); }
