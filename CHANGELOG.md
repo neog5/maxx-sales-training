@@ -8,6 +8,12 @@ Versions follow [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 To release: bump `version` in `package.json` (`npm version patch|minor|major --no-git-tag-version`), add an entry below, merge `dev` into `main`, then tag the merge commit `vX.Y.Z` and push the tag. The version shows at the bottom of the account menu.
 
+## 1.1.0 — reading page fits the screen
+
+- PDFs open showing a whole page. A zoom slider (100% in the middle), − / + in 10% steps, and the % button switches between fit width and fit page. Zoom out goes as far as a whole page needs.
+- The reading page fits laptop and tablet screens without scrolling: one slim row above the reader (back, title, next step) replaces the big title and the bottom bar, and PDFs and videos take the rest of the height. Tablets show what's left as a pill that opens Progress. Phones are unchanged.
+- Fixes: the page buttons overshot the page on computers; a stray horizontal scrollbar under the PDF on scaled displays.
+
 ## 1.0.2 — migration runner
 
 - `scripts/run-migration.mjs` runs one migration on an existing database in one transaction, with `--dry-run`. No change for learners or admins.
