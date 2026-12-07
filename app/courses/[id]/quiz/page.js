@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import TopNav from "@/components/TopNav";
-import { attemptAllowance } from "@/lib/attempts";
+import { attemptAllowance, openRequest } from "@/lib/attempts";
 import { must } from "@/lib/db";
 import { routes } from "@/lib/routes";
 import { loadCourse } from "../load-course";
@@ -12,7 +12,7 @@ export default async function QuizPage({ params }) {
   // Reading-only courses have no test; finishing the reading completes them.
   if (course.view_only) redirect(routes.read(course.id));
 
-  const [completedReading, attempts, unlocks] = await Promise.all([
+  const [completedReading, attempts, unlocks, requests] = await Promise.all([
     supabase
       .from("reading_sessions")
       .select("id")
@@ -35,6 +35,13 @@ export default async function QuizPage({ params }) {
       .eq("user_id", user.id)
       .eq("course_id", course.id)
       .then((result) => must(result, "attempt approvals")),
+    supabase
+      .from("help_requests")
+      .select("created_at")
+      .eq("user_id", user.id)
+      .eq("course_id", course.id)
+      .eq("kind", "attempts")
+      .then((result) => must(result, "your requests for more attempts")),
   ]);
   if (!completedReading) redirect(routes.read(course.id));
 
@@ -44,7 +51,7 @@ export default async function QuizPage({ params }) {
   return (
     <div>
       <TopNav profile={profile} />
-      <QuizClient course={course} attemptsLeft={remaining} />
+      <QuizClient course={course} attemptsLeft={remaining} askedAt={remaining > 0 ? null : openRequest(requests || [], unlocks || [])} />
     </div>
   );
 }

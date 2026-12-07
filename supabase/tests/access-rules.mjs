@@ -237,7 +237,9 @@ test("attempt limit: three failed attempts, then an admin must approve more", { 
   assert.match((await as(users.admin, "insert into public.attempt_unlocks (user_id, course_id, granted_by) values ($1, $2, $3)", [users.other, course, users.superAdmin])).error, /row-level security/);
   assert.equal((await as(users.admin, "insert into public.attempt_unlocks (user_id, course_id, granted_by, granted_at) values ($1, $2, $3, clock_timestamp())", [users.other, course, users.admin])).count, 1); // one transaction, so now() is frozen
   assert.equal(await left(), 3);
-  const audit = await as(users.admin, "select action, actor_id from public.audit_log where entity_type = 'attempt_unlocks' and details->>'course_id' = $1", [course]);
+  // A second approval while attempts are left is refused (two admins, one email).
+  assert.match((await as(users.admin, "insert into public.attempt_unlocks (user_id, course_id, granted_by) values ($1, $2, $3)", [users.other, course, users.admin])).error, /still have attempts left/);
+  const audit =await as(users.admin, "select action, actor_id from public.audit_log where entity_type = 'attempt_unlocks' and details->>'course_id' = $1", [course]);
   assert.deepEqual(audit.rows, [{ action: "attempt_unlocks.insert", actor_id: users.admin }]);
 
   // Passing resets the count; others can't read someone's allowance.

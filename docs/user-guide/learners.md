@@ -50,7 +50,7 @@ If you leave and come back, the reading questions you've already answered and th
 ### If you don't pass
 
 - You have **3 attempts**. Each retake has a fresh set of questions.
-- After 3 unsuccessful attempts the assessment locks. Your admins are told automatically and can approve 3 more. You can also press **Ask for more attempts** on the course (once a day). Go back over the course material in the meantime.
+- After 3 unsuccessful attempts the assessment locks. Your admins are told automatically and can approve 3 more. You can also press **Ask for more attempts** on the course. It then shows *Requested · waiting for an admin*; if nobody has answered after a day, **Ask again**. You get an email when more attempts are approved. Go back over the course material in the meantime.
 
 ## Step 3: Certificate
 

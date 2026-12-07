@@ -61,7 +61,9 @@ The database picks, stores and grades every attempt (migration 011); the browser
 
 - Failed attempts are counted from the later of the person's last **pass** and their last **admin approval**.
 - After 3 failures the assessment is locked ("Assessment locked … Ask an admin to approve more attempts"), and every admin gets an email.
-- An admin approves 3 more from the person's profile (*Locked assessments → Allow 3 more attempts*), which inserts an `attempt_unlocks` row.
+- The learner can press *Ask for more attempts* (`app/courses/AskForAttempts.jsx`, a `help_requests` row of kind `attempts`, one a day per course). Until an admin approves, the course card and the locked test page show *Requested · waiting for an admin* (`openRequest` in `lib/attempts.js`: the latest request after the last approval), with *Ask again* after a day.
+- Both admin emails about it (out of attempts, request) open `/admin/attempts/[userId]/[courseId]` (migration 027): status, *Allow 3 more attempts*, and a history of attempts, requests and approvals. Admins only; not in the menus. The profile's *Locked assessments* does the same.
+- Approving inserts an `attempt_unlocks` row. The database refuses it while the person still has attempts left (so two admins can't both approve), and emails the learner *More attempts: …* with a link to the test.
 - Passing also resets the count, so people can retake a passed course.
 
 ## Certificates (`/certificates/[id]`)
