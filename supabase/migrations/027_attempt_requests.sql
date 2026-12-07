@@ -4,8 +4,9 @@
 --    /admin/attempts/<learner>/<course>, a page for that one request, instead of the profile.
 --    Button: "Review request".
 -- 2. When an admin approves more attempts, the learner is emailed with a button to the test.
--- 3. An approval is refused while the learner still has attempts left, so two admins opening
---    the same email can't both approve. (Service-role writes skip the check.)
+-- 3. An admin's approval is refused while the learner still has attempts left, so two admins
+--    opening the same email can't both approve. (Anyone else is refused by row-level security
+--    as before; service-role writes skip the check.)
 --
 -- Requires 007, 024, 026. Undo: supabase/migrations/027_attempt_requests.undo.sql
 
@@ -137,7 +138,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if (select auth.uid()) is not null
+  -- Runs before row-level security: non-admins are left to its refusal.
+  if (select auth.uid()) is not null and public.is_admin()
      and public.attempts_remaining(new.user_id, new.course_id) is distinct from 0 then
     raise exception 'They still have attempts left on this course';
   end if;
