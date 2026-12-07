@@ -19,6 +19,13 @@
 .assessment-result-card__actions { margin-top: 14px; }
 .assessment-result-card__actions .tp-btn { text-decoration: none; }
 .assessment-result-card__attempts { margin-bottom: 8px; }
+.assessment-result-card__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.assessment-result-card__buttons .course-card__action { flex: 0 0 auto; min-height: 44px; }
+.assessment-result-card__buttons .ask-attempts__asked { flex: 0 0 auto; align-items: flex-start; }
+@media (max-width: 760px) {
+  .assessment-result-card__buttons { flex-direction: column; align-items: stretch; }
+  .assessment-result-card__buttons .ask-attempts__asked { align-items: center; }
+}
 .assessment-review-label { margin-bottom: 10px; }
 .assessment-review-list { display: flex; flex-direction: column; gap: 12px; }
 .assessment-review-card__row { display: flex; gap: 10px; }

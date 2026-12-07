@@ -53,7 +53,7 @@ The database picks, stores and grades every attempt (migration 011); the browser
 - **Questions**: `start_attempt` (refused without a finished reading or with no attempts left) stores a new attempt with every mandatory question plus random others: at least 5 in total, aiming for roughly 60% mandatory and 40% other. It returns them without answers. Reloading resumes the same attempt and questions; every retake draws a fresh set. Options are shuffled in the browser.
 - **Answering**: every question must be answered before *Submit assessment* is enabled.
 - **Grading** (`submit_attempt`): score = correct ÷ total, rounded. **Pass** = score ≥ the course's passing score **and** every mandatory question correct. It saves the answers and result in one step, stamps the submission time and, on a pass, the certificate is issued. `attemptResult` in `lib/assessment.js` turns the reply into what the results screen shows.
-- **Results**: score dial, Passed or Not passed, mandatory summary, and a review of every question with the right answer and explanation. *View certificate* on a pass, *Retake assessment* while attempts remain.
+- **Results**: score dial, Passed or Not passed, mandatory summary, and a review of every question with the right answer and explanation. *View certificate* on a pass, *Retake assessment* while attempts remain; after the last one, *Ask for more attempts* and *Review course material*.
 
 ### Attempt limit
 

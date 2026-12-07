@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 // On a course the learner is locked out of: emails the admins (help_requests, kind attempts).
 // askedAt: their open request (openRequest() in lib/attempts), so a reload still shows it.
 // The database allows one request per course a day, so "Ask again" shows only after that.
-export default function AskForAttempts({ courseId, askedAt: initialAskedAt = null }) {
+// primary: the main button on the page (results), not a secondary one (course card).
+export default function AskForAttempts({ courseId, askedAt: initialAskedAt = null, primary = false }) {
   const { run, busy, error } = useMutation();
   const [askedAt, setAskedAt] = useState(initialAskedAt);
   // Read once: Date.now() in render would differ between server and browser.
@@ -40,7 +41,7 @@ export default function AskForAttempts({ courseId, askedAt: initialAskedAt = nul
   }
   return (
     <>
-      <button type="button" className="tp-btn tp-btn-ghost course-card__action" disabled={Boolean(busy)} onClick={ask}>
+      <button type="button" className={`tp-btn ${primary ? "tp-btn-primary" : "tp-btn-ghost"} course-card__action`} disabled={Boolean(busy)} onClick={ask}>
         {busy ? "Sending…" : "Ask for more attempts"}
       </button>
       {error && <p className="course-card__locked">{error}</p>}
