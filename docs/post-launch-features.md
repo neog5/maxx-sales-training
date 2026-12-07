@@ -57,3 +57,29 @@ size limits for the new provider, and keep PDFs passed by signed URL so the Work
 **Why.** The `question-images` bucket is public, so anyone with an image's address can see it (listed under [Security → Still open](developer/security.md#still-open)). Accepted for launch on 3 Dec 2026: the images are product diagrams, not personal data.
 
 **What it should do.** Make the bucket private and hand out signed links, like course PDFs (migration 013). Past attempts store the public address in their question snapshots, so attempt reviews need the same signing.
+
+## More emails a day
+
+**Why.** Resend's free plan sends 100 emails a day (and 3,000 a month) and refuses the rest. With
+about 500 learners that's too few: a full round of reminders takes five days, and one big group
+change can use up a day's emails. Decided on 7 Dec 2026 to stay on the free plan for now. Until
+then the app warns before course and group changes would go over the limit (migration 025), and
+**Remind** sends only what's left for the day and holds the rest for the next send (migration 028).
+Resend is also still on the developer's personal account.
+
+**Options.**
+- **Resend paid plan** (recommended). Last checked, Pro was about $20 a month for 50,000 emails,
+  with no daily cap; check resend.com for current prices. No code change: move the account (or
+  the domain and API key) to a company account and card, then
+  `select vault.create_secret('none', 'daily_email_limit');` (or `vault.update_secret` if it exists).
+- **Microsoft 365 (Azure)**. Send from a company mailbox through the Microsoft Graph `sendMail`
+  API. Exchange Online allows far more a day (about 10,000 recipients per mailbox; check
+  Microsoft's current limits). Needs IT: an Entra ID app registration with the `Mail.Send`
+  application permission, limited to one mailbox by an application access policy. Graph needs
+  an OAuth token first, which the database can't fetch and use in one step (`pg_net` is
+  fire-and-forget), so `send_email_batch()` would hand the emails to a small Supabase Edge
+  Function or Worker route that gets the token and sends them one by one. More work and an IT
+  dependency, to save about $20 a month.
+
+**Either way.** Keep `daily_email_limit` in step with the real limit, and re-run the email tests
+(TESTING.md section G) after switching.

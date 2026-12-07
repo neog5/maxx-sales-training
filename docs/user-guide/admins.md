@@ -16,7 +16,8 @@ Shows who has completed their required training.
 - Click a group's card to show only that group. Narrow it down further with the search box (name or email) and the status buttons.
 - Click a column title to sort by it; click again to reverse. This works on every admin table.
 - **Export CSV** downloads exactly the rows you're looking at.
-- **Remind {n} not compliant** emails everyone *Not compliant* in the rows you're looking at, listing the required courses they haven't finished. Pick a group card first to remind just that group. Nobody is reminded twice within 20 hours; the message after sending says how many were skipped.
+- **Automatic reminders.** Everyone with unfinished required courses is emailed a reminder every 3 weeks, without you doing anything (new learners 3 weeks after they sign up).
+- **Remind {n} not compliant** emails everyone *Not compliant* in the rows you're looking at, listing the required courses they haven't finished. Pick a group card first to remind just that group. Nobody is reminded twice within 20 hours. Only about 100 emails can go out a day. If you remind more people than that, you're told before sending, the first batch goes out, and the message after says how many weren't sent yet. They aren't sent automatically: press **Remind** again on the next days, or leave them to the automatic reminders. A Remind restarts that person's 3 weeks.
 
 ## Insights
 

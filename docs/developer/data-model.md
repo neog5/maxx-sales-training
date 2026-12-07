@@ -126,7 +126,7 @@ One certificate per person per course (unique). Read your own (reports read all)
 
 **`help_requests`**: messages sent from **Get help** and **Ask for more attempts** (migration 024). `user_id` (always the sender, set by trigger), `kind` (`problem`, `question` or `attempts`), `message` (up to 4000 characters; may be empty only for `attempts`), `page` (where they were), `course_id` (needed for `attempts`), `created_at`. Insert your own; read your own, admins read all. Nobody updates or deletes. `check_help_request` allows 5 an hour per person, and an `attempts` request only when the person has no attempts left and hasn't asked about that course in the last day.
 
-**`training_reminders`**: one row per reminder email (`user_id`, `sent_by`, `sent_at`, `course_count`), written only by `send_training_reminders()`. Admins read it.
+**`training_reminders`**: one row per reminder email (`user_id`, `sent_by`, `sent_at`, `course_count`), written only by `send_reminders()`, for Remind and the automatic reminders (`sent_by` empty; migration 029). Admins read it.
 
 **`email_sends`**: how many emails went out each day (`sent_on`, UTC date; `emails`), counted by `send_email_batch()` (migration 025). Admins read it. Used to warn before going over Resend's daily limit.
 
@@ -165,7 +165,7 @@ Called by the app with `.rpc()`:
 | `create_course(p_course, p_materials)` | Inserts a course and its PDFs (`[{ title, pdf_url }]`, in order) in one transaction and returns the course id (migration 022). Runs as the caller, so the usual policies apply. | Add a course |
 | `reorder_course_materials(p_course_id, p_ids)` | Sets the order of a course's material in one transaction. `p_ids` must list every material of the course; otherwise it fails with "The course material changed" (migration 022). Runs as the caller. | Course material |
 | `email_preview(p_course_ids, p_user_ids, p_group_ids, p_everyone, p_required, p_switch_on)` | Admins only. How many people a change would email (same rules as the emails), plus `sent_today` and `daily_limit` (Vault `daily_email_limit`, default 100; null when `none`). Returns `{ people, sent_today, daily_limit }` (migration 025). | Course access, Training groups, Invites (`components/emailChoice.js`) |
-| `send_training_reminders(p_user_ids)` | Admins only. Emails each person the required courses they haven't finished, skipping anyone reminded in the last 20 hours, and logs each email in `training_reminders`. Returns `{ sent, recent, done }` (`done`: nothing left to remind about). At most 1000 people per call (migration 024). | Dashboard, Profile |
+| `send_training_reminders(p_user_ids)` | Admins only. Emails each person the required courses they haven't finished, skipping anyone reminded in the last 20 hours, and logs each email in `training_reminders`. Also called by the automatic reminders, `send_scheduled_reminders()` (migration 029). Sends no more than today's email limit allows (`daily_email_limit`), people reminded longest ago first; the rest are held and not logged (migration 028). Returns `{ sent, recent, held, done }` (`done`: nothing left to remind about). At most 1000 people per call (migration 024). | Dashboard, Profile |
 
 Used inside the database:
 

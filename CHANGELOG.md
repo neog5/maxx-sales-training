@@ -8,6 +8,11 @@ Versions follow [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 To release: bump `version` in `package.json` (`npm version patch|minor|major --no-git-tag-version`), add an entry below, merge `dev` into `main`, then tag the merge commit `vX.Y.Z` and push the tag. The version shows at the bottom of the account menu.
 
+## Unreleased
+
+- **Remind** stops at the daily email limit: it emails the people reminded longest ago first and holds the rest for the next send, instead of logging everyone as reminded when Resend refused the extra emails. Needs migration 028 on the database.
+- **Automatic reminders**: everyone with unfinished required courses is emailed every 3 weeks (weekdays, 9am Eastern), at most 50 a day. Needs migration 029, then `auto_reminders` set to `on` in Vault.
+
 ## 1.1.0 — reading page fits the screen
 
 - PDFs open showing a whole page. A zoom slider (100% in the middle), − / + in 10% steps, and the % button switches between fit width and fit page. Zoom out goes as far as a whole page needs.

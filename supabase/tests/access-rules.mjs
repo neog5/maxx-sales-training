@@ -759,9 +759,47 @@ test("reminders (024): admins only, unfinished required courses, not twice in a 
   assert.equal(first.sent, 1);
   assert.equal(first.recent, 0);
   const again = await call(users.admin, "public.send_training_reminders($1)", [[users.other]]);
-  assert.deepEqual(again, { sent: 0, recent: 1, done: 0 });
+  assert.deepEqual(again, { sent: 0, recent: 1, held: 0, done: 0 });
   assert.ok((await as(users.admin, "select course_count from public.training_reminders where user_id = $1", [users.other])).rows[0].course_count >= 1);
   assert.equal((await as(users.learner, "select count(*)::int as n from public.training_reminders")).rows[0].n, 0);
+});
+
+test("reminders (028): a send stops at today's email limit and holds the rest", { skip }, async () => {
+  const course = await makeCourse({ audience: "assigned" });
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2), ($1, $3)", [course, users.learner, users.admin]);
+  await asOwner("delete from public.training_reminders where user_id = any($1)", [[users.learner, users.admin]]);
+  await asOwner("delete from vault.secrets where name = 'daily_email_limit'");
+  const today = (await asOwner("select coalesce((select emails from public.email_sends where sent_on = (now() at time zone 'utc')::date), 0) as n")).rows[0].n;
+  await asOwner("select vault.create_secret($1, 'daily_email_limit')", [String(today + 1)]);
+  try {
+    const first = await call(users.admin, "public.send_training_reminders($1)", [[users.learner, users.admin]]);
+    assert.equal(first.sent, 1);
+    assert.equal(first.held, 1);
+    assert.equal((await asOwner("select count(*)::int as n from public.training_reminders where user_id = any($1)", [[users.learner, users.admin]])).rows[0].n, 1, "held people aren't logged");
+  } finally {
+    await asOwner("delete from vault.secrets where name = 'daily_email_limit'");
+  }
+});
+
+test("automatic reminders (029): off by default, every reminder_days, never from the app", { skip }, async () => {
+  const course = await makeCourse({ audience: "assigned" });
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2)", [course, users.other]);
+  await asOwner("delete from public.training_reminders where user_id = $1", [users.other]);
+  const settings = ["auto_reminders", "reminder_days", "daily_email_limit"];
+  const run = async () => (await asOwner("select public.send_scheduled_reminders($1) as r", [[users.other]])).rows[0].r;
+  assert.ok((await as(users.admin, "select public.send_scheduled_reminders()")).error, "admins can't call it");
+  await asOwner("delete from vault.secrets where name = any($1)", [settings]);
+  try {
+    assert.deepEqual(await run(), { off: true });
+    await asOwner("select vault.create_secret('on', 'auto_reminders'), vault.create_secret('none', 'daily_email_limit'), vault.create_secret('100000', 'reminder_days')");
+    assert.equal((await run()).sent, 0, "not due yet");
+    await asOwner("select vault.update_secret((select id from vault.secrets where name = 'reminder_days'), '0')");
+    assert.equal((await run()).sent, 1);
+    assert.equal((await asOwner("select sent_by from public.training_reminders where user_id = $1", [users.other])).rows[0].sent_by, null);
+    assert.equal((await run()).sent, 0, "not twice in a day");
+  } finally {
+    await asOwner("delete from vault.secrets where name = any($1)", [settings]);
+  }
 });
 
 test("help requests (024): sent as yourself, limited, and attempts only when locked out", { skip }, async () => {

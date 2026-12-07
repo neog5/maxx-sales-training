@@ -68,9 +68,12 @@ Setup, once per Supabase project:
 | `reply_to_email` | Recommended | Where learners' replies go |
 | `signup_alerts` | Optional | `off` stops "New sign-up" emails |
 | `course_emails` | Optional | `off` stops "New course" emails to learners |
+| `auto_reminders` | Prod | `on` sends the automatic reminders every 3 weeks (migration 029). Off by default; leave it off on dev if dev and prod share a Resend account, so they don't share the daily quota |
+| `reminder_days` | Optional | Days between automatic reminders (default `21`) |
+| `auto_reminders_per_day` | Optional | Most automatic reminders a run (default `50`), leaving room for course emails and invites |
 | `daily_email_limit` | Optional | Emails a day before the app warns (default `100`, Resend's free plan). `none` on a paid plan |
 
-**The daily limit.** Resend's free plan sends 100 emails a day and refuses the rest. The app counts today's emails (`email_sends`) and, before a change that would go over, offers **Save without emails** (migration 025), so an admin doesn't need these switches for a one-off big change. Today's count: `select * from email_sends order by sent_on desc limit 7;`. After moving to a paid plan:
+**The daily limit.** Resend's free plan sends 100 emails a day and refuses the rest. The app counts today's emails (`email_sends`) and, before a change that would go over, offers **Save without emails** (migration 025), so an admin doesn't need these switches for a one-off big change. **Remind** stops at the limit too (migration 028): it emails the people reminded longest ago first and holds the rest, who aren't logged as reminded, so sending again the next day reaches them. With about 500 learners, a full round of reminders takes several days on the free plan. Moving to a paid plan or another sender is in [Post-launch features](../post-launch-features.md#more-emails-a-day). Today's count: `select * from email_sends order by sent_on desc limit 7;`. After moving to a paid plan:
 
 ```sql
 select vault.create_secret('none', 'daily_email_limit');
@@ -157,9 +160,10 @@ Existing certificates are drawn fresh from the template each time they're opened
 | Request | How |
 |---|---|
 | Someone is out of attempts | Their profile → *Locked assessments* → **Allow 3 more attempts** (admins). They can also press *Ask for more attempts*, which emails the admins |
-| Chase people who haven't finished | Dashboard → pick a group or filter → **Remind {n} not compliant**, or a profile → **Remind**. Once per person per 20 hours |
+| Chase people who haven't finished | Dashboard → pick a group or filter → **Remind {n} not compliant**, or a profile → **Remind**. Once per person per 20 hours, and no more than today's email limit; send again the next day for anyone held |
 | See messages sent from *Get help* | They arrive by email; all of them: `select h.created_at, p.full_name, h.kind, h.message, h.page from help_requests h join profiles p on p.id = h.user_id order by h.created_at desc;` |
-| See who was reminded | `select r.sent_at, p.full_name, r.course_count from training_reminders r join profiles p on p.id = r.user_id order by r.sent_at desc;` |
+| See who was reminded | `select r.sent_at, p.full_name, r.course_count, r.sent_by is null as automatic from training_reminders r join profiles p on p.id = r.user_id order by r.sent_at desc;` |
+| Check the automatic reminders ran | `select start_time, status, return_message from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'training-reminders') order by start_time desc limit 10;` |
 | An email didn't arrive | `select created, status_code, content from net._http_response order by created desc limit 20;` (kept about 6 hours), then Resend → Emails |
 | Retire a course | Course Overview → **Archive**. Records are kept; it leaves everyone's requirements. |
 | Delete a course created by mistake | Super admin, course Overview → **Delete** (only if nobody has started it) |

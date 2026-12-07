@@ -141,6 +141,8 @@ Use real inboxes you can read. Check Resend → Emails if something doesn't arri
 | G6 | Admin | Invite 3 addresses at once | 3 invite emails; one request in `net._http_response` |
 | G7 | Admin | Dashboard → Not compliant → **Remind N not compliant** → Send | Each gets **Reminder: N courses to finish** listing only unfinished required courses; "Sent N." |
 | G8 | Admin | Send the same reminder again | "Sent 0. N already reminded today."; no emails |
+| G8c | Developer | Vault `auto_reminders` = `on`, `reminder_days` = `0`, then `select public.send_scheduled_reminders();` | Everyone with unfinished required courses (up to 50) gets **Reminder: …**; running it again sends nothing. Remove both secrets afterwards (migration 029) |
+| G8b | Admin | Set `daily_email_limit` to `1` in Vault, then remind 2 people who haven't been reminded today | The confirm says only 1 more email can go out today; then "Sent 1. 1 not sent yet (daily email limit)…"; one email. Remove the secret afterwards (migration 028) |
 | G9 | Learner | Initials → **Get help** → Report a problem → Send | "Sent." The `support_email` inbox gets **Problem reported**; replying reaches the learner |
 | G10 | Learner | **Get help** → Ask an admin | Admins get **Question: <name>** |
 | G11 | Learner out of attempts | Locked course → **Ask for more attempts**, then again after reloading | Admins get **More attempts requested**; the second time shows "Admins notified" and sends nothing |

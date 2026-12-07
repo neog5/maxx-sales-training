@@ -15,7 +15,7 @@ After signing in you see your courses: as tiles on a computer, as a list on a ph
 
 - **Required courses** are the ones you must complete. Your company tracks whether you've completed them.
 - **Other courses** are optional: you can take them, but they don't count toward your requirements. You only see courses that have been made available to you.
-- When a course is added for you, you get an email (**New course: …**) with a link to start it. Your admin may also email you a **Reminder** of the required courses you haven't finished.
+- When a course is added for you, you get an email (**New course: …**) with a link to start it. Every 3 weeks you get a **Reminder** of the required courses you haven't finished (your admin may send one sooner).
 
 Each tile shows where you are:
 
