@@ -16,7 +16,7 @@ export default async function CertificatePage({ params }) {
   const certificate = mustFind(
     await supabase
       .from("certificates")
-      .select("id, certificate_number, user_id, recipient_name, course_title, course_code, issued_at")
+      .select("id, certificate_number, user_id, recipient_name, course_title, course_code, issued_at, source")
       .eq("id", id)
       .maybeSingle(),
     "the certificate"
@@ -35,7 +35,7 @@ export default async function CertificatePage({ params }) {
           <div>
             <div className="tp-label">Certificate of completion</div>
             <h1 className="tp-display">{certificate.course_title}</h1>
-            <p>{certificate.recipient_name} · completed <LocalDate value={certificate.issued_at} /> · {certificate.certificate_number}</p>
+            <p>{certificate.recipient_name} · completed <LocalDate value={certificate.issued_at} />{certificate.source === "previous_portal" && " (previous portal)"} · {certificate.certificate_number}</p>
           </div>
         </div>
         <CertificateViewer certificate={certificate} />

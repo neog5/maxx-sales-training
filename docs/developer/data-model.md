@@ -48,7 +48,7 @@ RLS: read your own, or everyone if reports. Update your own (except `role`), or 
 
 **`invites`**: email addresses allowed to sign up. `email` (unique, lowercase), optional `group_id` to join on sign-up, `invited_by`, `invited_at`, and `accepted_at` / `accepted_by` once used. Admin-only. Unused invites can be deleted; used ones can't.
 
-**`legacy_progress`**: finished courses from the old WordPress portal, waiting by email (migration 023). `email`, `full_name`, `wp_user_id`, `wp_course_id`, `course_code` (null when the course isn't in this app), `completed_at`, `score` (courses with an assessment), and `claimed_at` / `claimed_by` / `result` once claimed. Admins read it; only the loader (service role) and the claim functions write it. See [WordPress import](../wordpress-import.md#carrying-over-learner-progress).
+**`legacy_progress`**: finished courses from the old WordPress portal, waiting by email (migration 023). `email`, `full_name`, `wp_user_id`, `wp_course_id`, `course_code` (null when the course isn't in this app), `completed_at`, `score` (courses with an assessment), `acknowledged_at` (the WordPress Cognito acknowledgement, if loaded; claiming copies it to reading-only courses' sessions, migration 030), and `claimed_at` / `claimed_by` / `result` once claimed. Admins read it; only the loader (service role) and the claim functions write it. See [WordPress import](../wordpress-import.md#carrying-over-learner-progress).
 
 ### Courses and content
 
@@ -91,7 +91,7 @@ These are compliance records. Their foreign keys to `profiles` and `courses` use
 
 Learners can **read** their own records (reports roles read everyone's) but never write them directly. Only the [database functions](#database-functions) create and change them.
 
-**`reading_sessions`**: one row each time someone starts reading a course, made by `start_reading`. `started_at` is set by the server (`protect_reading_started_at`); `checkpoint_passed` and `completed_at` are set by `finish_reading`. A person can have several per course, but only one unfinished at a time.
+**`reading_sessions`**: one row each time someone starts reading a course, made by `start_reading`. `started_at` is set by the server (`protect_reading_started_at`); `checkpoint_passed`, `completed_at` and, for reading-only courses, `acknowledged_at` (when the learner ticked "I have read and understand the information"; migration 030) are set by `finish_reading`. A person can have several per course, but only one unfinished at a time.
 
 **`reading_session_questions`**: the (up to 3) checkpoint questions picked for a session, with `answered_at` once answered correctly. No one reads it directly.
 
@@ -107,6 +107,7 @@ Learners can **read** their own records (reports roles read everyone's) but neve
 | `recipient_name`, `course_title`, `course_code` | Copied at issue time, so later renames don't change the certificate |
 | `attempt_id` or `reading_session_id` | What earned it |
 | `issued_at` | When it was issued. Certificates don't expire. |
+| `source` | `app` (earned here) or `previous_portal` (carried over from the old WordPress portal by `claim_legacy_progress`; migration 031). Shown to people as "previous portal", never "WordPress". |
 
 One certificate per person per course (unique). Read your own (reports read all). No one can insert, edit or delete through the API.
 
@@ -158,7 +159,7 @@ Called by the app with `.rpc()`:
 | `start_reading(p_course_id)` | Reuses the person's unfinished reading session or starts one, and picks up to 3 random checkpoint questions for it the first time. Returns `{ session_id, questions, watched_videos }`: the questions **without answers**, each with `answered`, and in `watched_videos` the ids of videos already opened. | Course card, Reader |
 | `mark_video_watched(p_session_id, p_material_id)` | Records that the person opened one of the course's videos in their unfinished session; the reader calls it when a video tab opens. Returns the same payload as `start_reading`. | Reader |
 | `answer_reading_question(p_session_id, p_question_id, p_selected_index)` | `{ correct, explanation }`. Records a correct answer. Doesn't reveal the right option. | Reader |
-| `finish_reading(p_session_id)` | Marks the reading finished, once every checkpoint is answered, every video has been opened and, if the course has a PDF, `read_seconds` have passed since `started_at` (5 s grace). Video-only courses have no minimum time. Returns `{ certificate_id }` (reading-only courses get one). | Reader |
+| `finish_reading(p_session_id, p_acknowledged)` | Marks the reading finished, once every checkpoint is answered, every video has been opened and, if the course has a PDF, `read_seconds` have passed since `started_at` (5 s grace). Video-only courses have no minimum time. Reading-only courses also need `p_acknowledged` = true, and record `acknowledged_at` (migration 030). Returns `{ certificate_id }` (reading-only courses get one). | Reader |
 | `start_attempt(p_course_id)` | Needs a finished reading and an attempt left. Resumes the in-progress attempt, or starts one. The set is every active mandatory main-test question, topped up with random optional ones to `max(5, round(mandatory ÷ 0.6))`, in random order. Returns `{ attempt_id, attempts_left, questions }`, the questions **without answers** (`attempt_id` is null when the course has no questions). | Quiz |
 | `submit_attempt(p_attempt_id, p_answers)` | `p_answers` maps each attempt question id to the chosen option index, and every question needs a valid answer. Grades, completes the attempt and returns the score, pass/fail, counts, `attempts_left`, `certificate_id` and the questions with correct answers and explanations. | Quiz |
 | `required_courses()` | `(user_id, course_id)` pairs everyone must complete: required direct and group assignments combined (optional ones don't count), active unarchived courses only. Admins get everyone; others get only their own rows. | Courses, Dashboard, Profile |

@@ -51,6 +51,7 @@ export default function ReadingGateClient({ course, materials, review = false, c
   const [progressError, setProgressError] = useState("");
   // Saving can be retried, unlike failing to load the session or checkpoints.
   const [saveError, setSaveError] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
   const [showProgress, setShowProgress] = useState(false);
 
   // Minimum seconds for a PDF deck: its own time if an admin set one, else the course's.
@@ -143,10 +144,11 @@ export default function ReadingGateClient({ course, materials, review = false, c
     if (!sessionId || completing) return;
     setCompleting(true);
     setSaveError("");
-    const { data, error } = await supabase.rpc("finish_reading", { p_session_id: sessionId });
+    const { data, error } = await supabase.rpc("finish_reading", { p_session_id: sessionId, p_acknowledged: viewOnly && acknowledged });
     if (error) {
       setSaveError(/minimum reading time/i.test(error.message) ? "Not enough reading time yet."
         : /watch every video/i.test(error.message) ? "Open every video, then try again."
+        : /acknowledgement/i.test(error.message) ? "Tick the box first."
         : "Couldn’t save. Try again.");
       setCompleting(false);
       return;
@@ -245,10 +247,16 @@ export default function ReadingGateClient({ course, materials, review = false, c
     </>
   ) : (
     <>
-      {done && !progressError && !saveError
+      {done && viewOnly && !progressError
+        // Reading-only courses end with the learner's statement (saved by finish_reading).
+        ? <label className="reading-acknowledge">
+            <input type="checkbox" checked={acknowledged} disabled={completing} onChange={(event) => { setAcknowledged(event.target.checked); setSaveError(""); }} />
+            <span>{saveError || "I have read and understand the information"}</span>
+          </label>
+        : done && !progressError && !saveError
         ? <span className="reading-footer__done"><BigTick size={28} label="Course material complete" /> {footerMessage}</span>
         : <span>{footerMessage}</span>}
-      <button type="button" className="tp-btn tp-btn-primary" disabled={!done || !sessionId || completing || Boolean(progressError)} onClick={proceed}>
+      <button type="button" className="tp-btn tp-btn-primary" disabled={!done || !sessionId || completing || Boolean(progressError) || (viewOnly && !acknowledged)} onClick={proceed}>
         {footerLabel()}
       </button>
     </>

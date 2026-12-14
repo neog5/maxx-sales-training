@@ -111,6 +111,7 @@ Result key: ✅ pass · ❌ fail · ⏭ not run.
 | D3 | Admin | Status buttons: Not compliant / Compliant / Nothing assigned | Table filters correctly |
 | D4 | Admin | Search by name, then by email | Both find the person |
 | D5 | Admin | Export CSV | File downloads with Name, Role, Training groups, Completed, Assigned, Status for the filtered rows |
+| D5a | Admin | Audit CSV | File downloads one line per person per course for the filtered rows, with Completed, Source, Score, Acknowledged, Certificate |
 | D6 | Admin | Click each column title on the Dashboard, then again | Sorts by that column, then reverses; people with no value stay at the bottom |
 | D7 | Admin | Same on Courses, the Insights attempt log and a profile's attempts | Each sorts the same way |
 | D8 | Admin (with no courses given to them) | Open Courses (the learner page) | Only courses open to everyone or already started show, not every course |

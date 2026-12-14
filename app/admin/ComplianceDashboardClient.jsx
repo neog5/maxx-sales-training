@@ -5,10 +5,12 @@ import PersonIdentity from "@/components/PersonIdentity";
 import RemindButton from "@/components/RemindButton";
 import SearchField from "@/components/SearchField";
 import { SortHeader, compareDirected, useSortState } from "@/components/SortableTable";
-import { COMPLIANCE_LABELS, COMPLIANCE_STATUSES, complianceCsv } from "@/lib/compliance";
+import { COMPLIANCE_LABELS, COMPLIANCE_STATUSES, auditCsv, complianceCsv } from "@/lib/compliance";
+import { fetchAll } from "@/lib/db";
 import { localDateStamp } from "@/lib/format";
 import { byName, matchesPerson } from "@/lib/people";
 import { ROLE_LABELS } from "@/lib/roles";
+import { createClient } from "@/lib/supabase/client";
 
 function byStatusThenName(a, b) {
   return COMPLIANCE_STATUSES.indexOf(a.status) - COMPLIANCE_STATUSES.indexOf(b.status) || byName(a, b);
@@ -55,12 +57,14 @@ function downloadCsv(text, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-export default function ComplianceDashboardClient({ rows, groupSummaries, courseLabels, initialGroup = "all", initialStatus = "all" }) {
+export default function ComplianceDashboardClient({ rows, groupSummaries, courseLabels, courseInfo, initialGroup = "all", initialStatus = "all" }) {
   const groupNames = new Map(groupSummaries.map((summary) => [summary.id, summary.name]));
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(initialGroup);
   const [status, setStatus] = useState(initialStatus);
   const { sort, sortBy } = useSortState("status");
+  const [supabase] = useState(createClient);
+  const [auditState, setAuditState] = useState("");
 
   const inGroup = useMemo(() => (group === "all" ? rows : rows.filter((row) => row.groupIds.includes(group))), [rows, group]);
   const filtered = useMemo(() => inGroup
@@ -74,9 +78,27 @@ export default function ComplianceDashboardClient({ rows, groupSummaries, course
   // Everyone in the current list who still has required courses to finish.
   const behindIds = filtered.filter((row) => row.status === "non_compliant").map((row) => row.id);
 
+  const slug = (groupNames.get(group) || "everyone").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
   function exportCsv() {
-    const slug = (groupNames.get(group) || "everyone").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     downloadCsv(complianceCsv(filtered, ROLE_LABELS), `compliance-${slug}-${localDateStamp()}.csv`);
+  }
+
+  // Per-course detail for the people in the list, read when asked for (it's too big to send with the page).
+  async function exportAudit() {
+    setAuditState("loading");
+    try {
+      const [certificates, attempts] = await Promise.all([
+        fetchAll(() => supabase.from("certificates")
+          .select("user_id, course_id, certificate_number, issued_at, source, reading_session:reading_session_id(acknowledged_at)").order("id"), "certificates"),
+        fetchAll(() => supabase.from("quiz_attempts").select("user_id, course_id, score, submitted_at")
+          .eq("status", "completed").eq("passed", true).order("id"), "passed attempts"),
+      ]);
+      downloadCsv(auditCsv(filtered, { courses: courseInfo, certificates, attempts }), `audit-${slug}-${localDateStamp()}.csv`);
+      setAuditState("");
+    } catch {
+      setAuditState("failed");
+    }
   }
 
   return (
@@ -89,6 +111,9 @@ export default function ComplianceDashboardClient({ rows, groupSummaries, course
         <div className="dashboard-actions">
           <RemindButton personIds={behindIds} label={`Remind ${behindIds.length} not compliant`} />
           <button type="button" className="tp-btn tp-btn-ghost" onClick={exportCsv} disabled={filtered.length === 0}>Export CSV</button>
+          <button type="button" className="tp-btn tp-btn-ghost" onClick={exportAudit} disabled={filtered.length === 0 || auditState === "loading"}>
+            {auditState === "loading" ? "Preparing…" : auditState === "failed" ? "Audit CSV failed, retry" : "Audit CSV"}
+          </button>
         </div>
       </div>
 

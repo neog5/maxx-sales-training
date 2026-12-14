@@ -36,6 +36,7 @@ export default async function AdminDashboardPage({ searchParams }) {
     certificates,
   });
   const courseLabels = Object.fromEntries(courses.map((course) => [course.id, `${course.code} · ${course.title}`]));
+  const courseInfo = Object.fromEntries(courses.map((course) => [course.id, { code: course.code, title: course.title }]));
 
   return (
     <AdminPage profile={profile}>
@@ -43,6 +44,7 @@ export default async function AdminDashboardPage({ searchParams }) {
         rows={rows}
         groupSummaries={groupSummaries}
         courseLabels={courseLabels}
+        courseInfo={courseInfo}
         initialGroup={groupSummaries.some((summary) => summary.id === group) ? group : "all"}
         initialStatus={COMPLIANCE_STATUSES.includes(status) ? status : "all"}
       />
