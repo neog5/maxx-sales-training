@@ -1,0 +1,70 @@
+-- Undo 028 · Remind sends to everyone again, whatever the daily limit. Copied from 026.
+
+begin;
+
+create or replace function public.send_training_reminders(p_user_ids uuid[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_emails jsonb;
+  v_sent int;
+  v_recent int;
+  v_total int;
+begin
+  if not (public.is_admin() and public.is_active_user()) then
+    raise exception 'Only admins can send reminders';
+  end if;
+  if coalesce(array_length(p_user_ids, 1), 0) > 1000 then
+    raise exception 'Too many people at once (1000 at most)';
+  end if;
+
+  select count(distinct u) into v_total from unnest(p_user_ids) u;
+
+  create temporary table reminder_due on commit drop as
+    select p.id as user_id, p.email, p.full_name, count(*)::int as n,
+           string_agg(public.email_course(c.title), '' order by c.title) as list
+    from public.required_courses() rc
+    join public.profiles p on p.id = rc.user_id and p.email is not null
+    join public.courses c on c.id = rc.course_id
+    where rc.user_id = any(p_user_ids)
+      and not exists (select 1 from public.certificates ce where ce.user_id = rc.user_id and ce.course_id = rc.course_id)
+    group by p.id, p.email, p.full_name;
+
+  select count(*) into v_recent from reminder_due d
+  where exists (select 1 from public.training_reminders r where r.user_id = d.user_id and r.sent_at > now() - interval '20 hours');
+  delete from reminder_due d
+  where exists (select 1 from public.training_reminders r where r.user_id = d.user_id and r.sent_at > now() - interval '20 hours');
+
+  select jsonb_agg(jsonb_build_object(
+           'to', jsonb_build_array(email),
+           'reply_to', public.alert_setting('reply_to_email'),
+           'subject', 'Reminder: ' || case when n = 1 then '1 required course' else n || ' required courses' end || ' to finish',
+           'html', public.email_layout(
+             'Your training is waiting',
+             public.email_greeting(full_name)
+               || public.email_p('You still have ' || case when n = 1 then 'this required course' else n || ' required courses' end
+                                 || ' to finish:')
+               || public.email_courses(list),
+             'Continue training',
+             public.portal_link('/courses'),
+             case when n = 1 then '1 required course' else n || ' required courses' end || ' left to finish.',
+             'Need a hand? Use <strong>Get help</strong> in the portal''s account menu.'))),
+         count(*)
+    into v_emails, v_sent
+  from reminder_due;
+
+  insert into public.training_reminders (user_id, sent_by, course_count)
+  select user_id, (select auth.uid()), n from reminder_due;
+
+  perform public.send_email_batch(v_emails);
+  drop table reminder_due;
+  return jsonb_build_object('sent', v_sent, 'recent', v_recent, 'done', v_total - v_sent - v_recent);
+end;
+$$;
+revoke all on function public.send_training_reminders(uuid[]) from public, anon;
+grant execute on function public.send_training_reminders(uuid[]) to authenticated;
+
+commit;

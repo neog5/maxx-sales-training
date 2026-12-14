@@ -34,13 +34,13 @@ function storeSaved(attemptId, answers) {
   } catch { /* nothing to do */ }
 }
 
-function LockedNotice({ course }) {
+function LockedNotice({ course, askedAt }) {
   return (
     <div className="assessment-page assessment-locked tp-fade-in">
       <div className="tp-display assessment-locked__title">Assessment locked</div>
       <p className="assessment-locked__copy">No attempts left.</p>
       <div className="assessment-locked__actions">
-        <AskForAttempts courseId={course.id} />
+        <AskForAttempts courseId={course.id} askedAt={askedAt} />
       </div>
       <BackToCourses />
     </div>
@@ -49,7 +49,7 @@ function LockedNotice({ course }) {
 
 // The database picks the questions, stores the attempt, and grades it (migration 011):
 // start_attempt sends the questions without answers, submit_attempt returns the result.
-export default function QuizClient({ course, attemptsLeft: initialAttemptsLeft }) {
+export default function QuizClient({ course, attemptsLeft: initialAttemptsLeft, askedAt = null }) {
   const [supabase] = useState(createClient);
   const router = useRouter();
   const [attemptsLeft, setAttemptsLeft] = useState(initialAttemptsLeft);
@@ -146,7 +146,7 @@ export default function QuizClient({ course, attemptsLeft: initialAttemptsLeft }
   if (result) {
     return <QuizResults course={course} result={result} attemptsLeft={attemptsLeft} onRetake={retake} />;
   }
-  if (locked) return <LockedNotice course={course} />;
+  if (locked) return <LockedNotice course={course} askedAt={askedAt} />;
   if (loading) return <AssessmentSkeleton showNav={false} />;
 
   const shown = phone ? questions.slice(current, current + 1) : questions;

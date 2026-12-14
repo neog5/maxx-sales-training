@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AskForAttempts from "@/app/courses/AskForAttempts";
 import BackToCourses from "@/components/BackToCourses";
 import BigTick from "@/components/BigTick";
 import Dial from "@/components/Dial";
@@ -66,8 +67,12 @@ export default function QuizResults({ course, result, attemptsLeft, onRetake }) 
             </div>
           )}
           {!result.passed && attemptsLeft <= 0 && (
-            <div className="assessment-result-card__detail assessment-result-card__actions">
-              No attempts left. Ask your admin for more.
+            <div className="assessment-result-card__actions">
+              <div className="assessment-result-card__detail assessment-result-card__attempts">No attempts left</div>
+              <div className="assessment-result-card__buttons">
+                <AskForAttempts courseId={course.id} primary />
+                <Link href={routes.read(course.id)} className="tp-btn tp-btn-ghost">Review course material</Link>
+              </div>
             </div>
           )}
         </div>

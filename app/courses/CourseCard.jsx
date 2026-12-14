@@ -13,9 +13,9 @@ function coverTone({ complete, attempted, enrolled }) {
   return "new";
 }
 
-function statusLabel({ complete, attempted, enrolled, locked }) {
+function statusLabel({ complete, attempted, enrolled, locked, askedAt }) {
   if (complete) return "Completed";
-  if (locked) return "Locked · ask your admin";
+  if (locked) return askedAt ? "Locked · more attempts requested" : "Locked · ask your admin";
   if (attempted) return "Not passed yet";
   if (enrolled) return "In progress";
   return "Not started";
@@ -122,7 +122,8 @@ function nextAction({ course, enrolled, readingComplete, complete, attempted, ce
 
 // A course tile on the courses page. `history` is this person's completed attempts, newest first.
 // `locked`: they've used every attempt and need an admin to approve more.
-export default function CourseCard({ course, enrolled, readingComplete, history, certificateId, locked = false }) {
+// `askedAt`: when they asked for more, while no admin has approved yet (else null).
+export default function CourseCard({ course, enrolled, readingComplete, history, certificateId, locked = false, askedAt = null }) {
   const viewOnly = course.view_only;
   const lastPass = history.find((attempt) => attempt.passed);
   // A course with no assessment issues the certificate once its material is finished.
@@ -144,7 +145,7 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
     <CourseRow
       course={course}
       tone={tone}
-      status={statusLabel({ complete, attempted, enrolled, locked: isLocked })}
+      status={statusLabel({ complete, attempted, enrolled, locked: isLocked, askedAt })}
       action={action}
       materialDone={readingDone}
       reviewHref={routes.read(course.id)}
@@ -190,7 +191,7 @@ export default function CourseCard({ course, enrolled, readingComplete, history,
         {readingDone && !isLocked && action?.href !== routes.read(course.id) && (
           <Link href={routes.read(course.id)} className="tp-btn tp-btn-ghost course-card__action course-card__reread">Review course material</Link>
         )}
-        {isLocked && <AskForAttempts courseId={course.id} />}
+        {isLocked && <AskForAttempts courseId={course.id} askedAt={askedAt} />}
       </div>
     </article>
     {row}

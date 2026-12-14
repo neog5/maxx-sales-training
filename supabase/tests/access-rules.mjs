@@ -70,7 +70,7 @@ async function makeCourse({ mandatory = 0, optional = 0, reading = 0, readSecond
 // Finishes the reading of a course with no checkpoints and no minimum time.
 async function finishReading(userId, course) {
   const { session_id: session } = await call(userId, "public.start_reading($1)", [course]);
-  return call(userId, "public.finish_reading($1)", [session]);
+  return call(userId, "public.finish_reading($1, true)", [session]);
 }
 
 // Answers every question of an attempt: option 0 (right) unless `wrong(question)` says otherwise.
@@ -237,7 +237,9 @@ test("attempt limit: three failed attempts, then an admin must approve more", { 
   assert.match((await as(users.admin, "insert into public.attempt_unlocks (user_id, course_id, granted_by) values ($1, $2, $3)", [users.other, course, users.superAdmin])).error, /row-level security/);
   assert.equal((await as(users.admin, "insert into public.attempt_unlocks (user_id, course_id, granted_by, granted_at) values ($1, $2, $3, clock_timestamp())", [users.other, course, users.admin])).count, 1); // one transaction, so now() is frozen
   assert.equal(await left(), 3);
-  const audit = await as(users.admin, "select action, actor_id from public.audit_log where entity_type = 'attempt_unlocks' and details->>'course_id' = $1", [course]);
+  // A second approval while attempts are left is refused (two admins, one email).
+  assert.match((await as(users.admin, "insert into public.attempt_unlocks (user_id, course_id, granted_by) values ($1, $2, $3)", [users.other, course, users.admin])).error, /still have attempts left/);
+  const audit =await as(users.admin, "select action, actor_id from public.audit_log where entity_type = 'attempt_unlocks' and details->>'course_id' = $1", [course]);
   assert.deepEqual(audit.rows, [{ action: "attempt_unlocks.insert", actor_id: users.admin }]);
 
   // Passing resets the count; others can't read someone's allowance.
@@ -260,7 +262,7 @@ test("reading-only courses: finishing the reading issues one certificate, only a
 
   // Once the time has passed, finishing issues the certificate, once.
   await asOwner("update public.reading_sessions set started_at = now() - interval '1 day' where id = $1", [session]);
-  const finished = await call(users.other, "public.finish_reading($1)", [session]);
+  const finished = await call(users.other, "public.finish_reading($1, true)", [session]);
   assert.deepEqual(await certificates(course), { n: 1, session });
   assert.ok(finished.certificate_id);
   await asOwner("update public.courses set read_seconds = 0 where id = $1", [course]);
@@ -548,7 +550,7 @@ test("videos: admin-only, no reading questions, no minimum time, finished once e
   await call(users.other, "public.mark_video_watched($1, $2)", [reading.session_id, second]);
   // Reloading the page keeps what was watched.
   assert.deepEqual((await call(users.other, "public.start_reading($1)", [course])).watched_videos, [first, second]);
-  const finished = await call(users.other, "public.finish_reading($1)", [reading.session_id]);
+  const finished = await call(users.other, "public.finish_reading($1, true)", [reading.session_id]);
   assert.ok(finished.certificate_id, "a reading-only video course issues its certificate without waiting");
 
   // Adding a PDF brings back the course's minimum reading time.
@@ -592,7 +594,7 @@ test("per-deck reading time (019): a deck's own time replaces the course's, and 
   await asOwner("update public.reading_sessions set started_at = now() - interval '5 minutes' where id = $1", [session]);
   assert.match((await call(users.other, "public.finish_reading($1)", [session])).error, /minimum reading time/);
   await asOwner("update public.reading_sessions set started_at = now() - interval '12 minutes' where id = $1", [session]);
-  assert.ok((await call(users.other, "public.finish_reading($1)", [session])).certificate_id);
+  assert.ok((await call(users.other, "public.finish_reading($1, true)", [session])).certificate_id);
 });
 
 test("WordPress progress (023): only admins read it, and nobody but the loader writes or claims it", { skip }, async () => {
@@ -757,9 +759,47 @@ test("reminders (024): admins only, unfinished required courses, not twice in a 
   assert.equal(first.sent, 1);
   assert.equal(first.recent, 0);
   const again = await call(users.admin, "public.send_training_reminders($1)", [[users.other]]);
-  assert.deepEqual(again, { sent: 0, recent: 1, done: 0 });
+  assert.deepEqual(again, { sent: 0, recent: 1, held: 0, done: 0 });
   assert.ok((await as(users.admin, "select course_count from public.training_reminders where user_id = $1", [users.other])).rows[0].course_count >= 1);
   assert.equal((await as(users.learner, "select count(*)::int as n from public.training_reminders")).rows[0].n, 0);
+});
+
+test("reminders (028): a send stops at today's email limit and holds the rest", { skip }, async () => {
+  const course = await makeCourse({ audience: "assigned" });
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2), ($1, $3)", [course, users.learner, users.admin]);
+  await asOwner("delete from public.training_reminders where user_id = any($1)", [[users.learner, users.admin]]);
+  await asOwner("delete from vault.secrets where name = 'daily_email_limit'");
+  const today = (await asOwner("select coalesce((select emails from public.email_sends where sent_on = (now() at time zone 'utc')::date), 0) as n")).rows[0].n;
+  await asOwner("select vault.create_secret($1, 'daily_email_limit')", [String(today + 1)]);
+  try {
+    const first = await call(users.admin, "public.send_training_reminders($1)", [[users.learner, users.admin]]);
+    assert.equal(first.sent, 1);
+    assert.equal(first.held, 1);
+    assert.equal((await asOwner("select count(*)::int as n from public.training_reminders where user_id = any($1)", [[users.learner, users.admin]])).rows[0].n, 1, "held people aren't logged");
+  } finally {
+    await asOwner("delete from vault.secrets where name = 'daily_email_limit'");
+  }
+});
+
+test("automatic reminders (029): off by default, every reminder_days, never from the app", { skip }, async () => {
+  const course = await makeCourse({ audience: "assigned" });
+  await asOwner("insert into public.course_assignments (course_id, user_id) values ($1, $2)", [course, users.other]);
+  await asOwner("delete from public.training_reminders where user_id = $1", [users.other]);
+  const settings = ["auto_reminders", "reminder_days", "daily_email_limit"];
+  const run = async () => (await asOwner("select public.send_scheduled_reminders($1) as r", [[users.other]])).rows[0].r;
+  assert.ok((await as(users.admin, "select public.send_scheduled_reminders()")).error, "admins can't call it");
+  await asOwner("delete from vault.secrets where name = any($1)", [settings]);
+  try {
+    assert.deepEqual(await run(), { off: true });
+    await asOwner("select vault.create_secret('on', 'auto_reminders'), vault.create_secret('none', 'daily_email_limit'), vault.create_secret('100000', 'reminder_days')");
+    assert.equal((await run()).sent, 0, "not due yet");
+    await asOwner("select vault.update_secret((select id from vault.secrets where name = 'reminder_days'), '0')");
+    assert.equal((await run()).sent, 1);
+    assert.equal((await asOwner("select sent_by from public.training_reminders where user_id = $1", [users.other])).rows[0].sent_by, null);
+    assert.equal((await run()).sent, 0, "not twice in a day");
+  } finally {
+    await asOwner("delete from vault.secrets where name = any($1)", [settings]);
+  }
 });
 
 test("help requests (024): sent as yourself, limited, and attempts only when locked out", { skip }, async () => {
@@ -846,4 +886,66 @@ test("email choice (025): the preview counts who a change would email, for admin
   await asOwner("select vault.create_secret('none', 'daily_email_limit')");
   assert.equal((await call(users.admin, "public.email_preview()")).daily_limit, null);
   await asOwner("delete from vault.secrets where name = 'daily_email_limit'");
+});
+
+test("acknowledgement (030): reading-only courses need the tick to finish, and it's recorded; others don't", { skip }, async () => {
+  const course = await makeCourse({ viewOnly: true });
+  const { session_id: session } = await call(users.other, "public.start_reading($1)", [course]);
+  const record = async () => (await asOwner(
+    "select rs.checkpoint_passed, rs.acknowledged_at is not null as acknowledged, (select count(*)::int from public.certificates c where c.reading_session_id = rs.id) as certificates from public.reading_sessions rs where rs.id = $1",
+    [session])).rows[0];
+
+  // Without the tick (or with it unticked): refused, nothing recorded, no certificate.
+  assert.match((await call(users.other, "public.finish_reading($1)", [session])).error, /Tick the acknowledgement/);
+  assert.match((await call(users.other, "public.finish_reading($1, false)", [session])).error, /Tick the acknowledgement/);
+  assert.deepEqual(await record(), { checkpoint_passed: false, acknowledged: false, certificates: 0 });
+  // Learners can't set the date themselves.
+  assert.equal((await as(users.other, "update public.reading_sessions set acknowledged_at = now() where id = $1", [session])).count, 0);
+
+  // With it: finished, acknowledged and certified.
+  assert.ok((await call(users.other, "public.finish_reading($1, true)", [session])).certificate_id);
+  assert.deepEqual(await record(), { checkpoint_passed: true, acknowledged: true, certificates: 1 });
+
+  // A course with an assessment finishes its reading without the tick, and records none.
+  const tested = await makeCourse({ optional: 5 });
+  const { session_id: testedSession } = await call(users.other, "public.start_reading($1)", [tested]);
+  assert.ok(!(await call(users.other, "public.finish_reading($1)", [testedSession])).error);
+  assert.equal((await asOwner("select acknowledged_at from public.reading_sessions where id = $1", [testedSession])).rows[0].acknowledged_at, null);
+});
+
+test("acknowledgement (030): a WordPress acknowledgement date carries over to reading-only courses only", { skip }, async () => {
+  const readingCourse = await makeCourse({ viewOnly: true });
+  const quizCourse = await makeCourse({ optional: 5 });
+  const [readingCode, quizCode] = await Promise.all([readingCourse, quizCourse].map(async (id) =>
+    (await asOwner("select code from public.courses where id = $1", [id])).rows[0].code));
+  const email = `wp.${randomUUID().slice(0, 8)}@test.invalid`;
+  await asOwner("insert into public.legacy_progress (email, wp_course_id, course_code, completed_at, acknowledged_at) values ($1, 1, $2, '2025-06-30T18:20:00Z', '2025-06-30T18:21:00Z')", [email, readingCode]);
+  await asOwner("insert into public.legacy_progress (email, wp_course_id, course_code, completed_at, score, acknowledged_at) values ($1, 2, $2, '2025-07-01Z', 90, '2025-07-01Z')", [email, quizCode]);
+
+  const id = randomUUID();
+  await asOwner("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [id, email, { full_name: "WordPress Learner" }]);
+  const sessions = (await asOwner("select course_id, acknowledged_at from public.reading_sessions where user_id = $1", [id])).rows;
+  assert.equal(sessions.find((s) => s.course_id === readingCourse).acknowledged_at.toISOString(), "2025-06-30T18:21:00.000Z");
+  assert.equal(sessions.find((s) => s.course_id === quizCourse).acknowledged_at, null);
+});
+
+test("certificate source (031): carried-over certificates say previous_portal; earned ones say app", { skip }, async () => {
+  const readingCourse = await makeCourse({ viewOnly: true });
+  const quizCourse = await makeCourse({ optional: 5 });
+  const [readingCode, quizCode] = await Promise.all([readingCourse, quizCourse].map(async (id) =>
+    (await asOwner("select code from public.courses where id = $1", [id])).rows[0].code));
+  const email = `wp.${randomUUID().slice(0, 8)}@test.invalid`;
+  await asOwner("insert into public.legacy_progress (email, wp_course_id, course_code, completed_at) values ($1, 1, $2, '2025-06-30Z')", [email, readingCode]);
+  await asOwner("insert into public.legacy_progress (email, wp_course_id, course_code, completed_at, score) values ($1, 2, $2, '2025-07-01Z', 90)", [email, quizCode]);
+
+  const id = randomUUID();
+  await asOwner("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [id, email, { full_name: "Previous Portal Learner" }]);
+  const sources = (await asOwner("select course_id, source from public.certificates where user_id = $1", [id])).rows;
+  assert.equal(sources.length, 2);
+  assert.ok(sources.every((row) => row.source === "previous_portal"));
+
+  const earned = await makeCourse({ viewOnly: true });
+  await asOwner("insert into public.reading_sessions (user_id, course_id, started_at, checkpoint_passed, completed_at) values ($1, $2, now(), true, now())", [id, earned]);
+  const fresh = (await asOwner("select source from public.certificates where user_id = $1 and course_id = $2", [id, earned])).rows;
+  assert.deepEqual(fresh.map((row) => row.source), ["app"]);
 });

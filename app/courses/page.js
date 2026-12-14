@@ -1,6 +1,6 @@
 import TopNav from "@/components/TopNav";
 import { requireViewer } from "@/lib/auth";
-import { attemptAllowance } from "@/lib/attempts";
+import { attemptAllowance, openRequest } from "@/lib/attempts";
 import { passedCoursesByUser } from "@/lib/compliance";
 import { must } from "@/lib/db";
 import { firstName } from "@/lib/people";
@@ -14,7 +14,7 @@ const groupByCourse = (rows) => Map.groupBy(rows, (row) => row.course_id);
 export default async function CoursesPage() {
   const { supabase, user, profile } = await requireViewer();
   const rows = async (query, what) => must(await query, what) || [];
-  const [visibleCourses, attempts, readingSessions, requiredRows, certificates, unlocks] = await Promise.all([
+  const [visibleCourses, attempts, readingSessions, requiredRows, certificates, unlocks, attemptRequests] = await Promise.all([
     // can_open (migration 015) leaves out courses someone sees only because of their own
     // history; the database already hides every course not given to them.
     rows(supabase.from("courses").select("id, code, title, description, view_only, audience, can_open").eq("is_active", true).is("archived_at", null).order("code"), "courses"),
@@ -33,6 +33,7 @@ export default async function CoursesPage() {
     rows(supabase.rpc("required_courses").eq("user_id", user.id), "your required courses"),
     rows(supabase.from("certificates").select("id, user_id, course_id").eq("user_id", user.id), "your certificates"),
     rows(supabase.from("attempt_unlocks").select("course_id, granted_at").eq("user_id", user.id), "your attempt approvals"),
+    rows(supabase.from("help_requests").select("course_id, created_at").eq("user_id", user.id).eq("kind", "attempts"), "your requests for more attempts"),
   ]);
 
   // Admins can open every course, but their own list should be like anyone else's: courses given
@@ -48,6 +49,7 @@ export default async function CoursesPage() {
   const attemptsByCourse = groupByCourse(attempts);
   const sessionsByCourse = groupByCourse(readingSessions);
   const unlocksByCourse = groupByCourse(unlocks);
+  const requestsByCourse = groupByCourse(attemptRequests);
   const requiredIds = new Set(requiredRows.map((row) => row.course_id));
   const requiredCourses = courses.filter((course) => requiredIds.has(course.id));
   const otherCourses = courses.filter((course) => !requiredIds.has(course.id));
@@ -63,6 +65,7 @@ export default async function CoursesPage() {
       history: attemptsByCourse.get(course.id) || [],
       certificateId: certificateIdByCourse.get(course.id),
       locked: attemptAllowance(attemptsByCourse.get(course.id) || [], unlocksByCourse.get(course.id) || []).locked,
+      askedAt: openRequest(requestsByCourse.get(course.id) || [], unlocksByCourse.get(course.id) || []),
     };
   }
 

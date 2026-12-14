@@ -15,7 +15,7 @@ After signing in you see your courses: as tiles on a computer, as a list on a ph
 
 - **Required courses** are the ones you must complete. Your company tracks whether you've completed them.
 - **Other courses** are optional: you can take them, but they don't count toward your requirements. You only see courses that have been made available to you.
-- When a course is added for you, you get an email (**New course: …**) with a link to start it. Your admin may also email you a **Reminder** of the required courses you haven't finished.
+- When a course is added for you, you get an email (**New course: …**) with a link to start it. Every 3 weeks you get a **Reminder** of the required courses you haven't finished (your admin may send one sooner).
 
 Each tile shows where you are:
 
@@ -50,7 +50,7 @@ If you leave and come back, the reading questions you've already answered and th
 ### If you don't pass
 
 - You have **3 attempts**. Each retake has a fresh set of questions.
-- After 3 unsuccessful attempts the assessment locks. Your admins are told automatically and can approve 3 more. You can also press **Ask for more attempts** on the course (once a day). Go back over the course material in the meantime.
+- After 3 unsuccessful attempts the assessment locks. Your admins are told automatically and can approve 3 more. You can also press **Ask for more attempts** on the course. It then shows *Requested · waiting for an admin*; if nobody has answered after a day, **Ask again**. You get an email when more attempts are approved. Go back over the course material in the meantime.
 
 ## Step 3: Certificate
 

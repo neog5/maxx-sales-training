@@ -19,6 +19,13 @@
 .assessment-result-card__actions { margin-top: 14px; }
 .assessment-result-card__actions .tp-btn { text-decoration: none; }
 .assessment-result-card__attempts { margin-bottom: 8px; }
+.assessment-result-card__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.assessment-result-card__buttons .course-card__action { flex: 0 0 auto; min-height: 44px; }
+.assessment-result-card__buttons .ask-attempts__asked { flex: 0 0 auto; align-items: flex-start; }
+@media (max-width: 760px) {
+  .assessment-result-card__buttons { flex-direction: column; align-items: stretch; }
+  .assessment-result-card__buttons .ask-attempts__asked { align-items: center; }
+}
 .assessment-review-label { margin-bottom: 10px; }
 .assessment-review-list { display: flex; flex-direction: column; gap: 12px; }
 .assessment-review-card__row { display: flex; gap: 10px; }
@@ -113,6 +120,9 @@
 .reading-header__action { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 14px; }
 .reading-header__action > span:not(.reading-footer__done) { color: var(--dim); font-size: 15px; }
 .reading-header__action .tp-btn { flex: 0 0 auto; min-height: 38px; padding: 8px 16px; }
+/* Reading-only courses: the acknowledgement tick box beside Get certificate. */
+.reading-acknowledge { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); font-size: 15px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+.reading-acknowledge input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 
 /* Tablets and up: the reading page fills the screen below the site header (83px) and the reader
    (PDF or video) takes whatever height is left, so nothing needs scrolling on arrival. On very

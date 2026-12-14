@@ -16,7 +16,9 @@ Shows who has completed their required training.
 - Click a group's card to show only that group. Narrow it down further with the search box (name or email) and the status buttons.
 - Click a column title to sort by it; click again to reverse. This works on every admin table.
 - **Export CSV** downloads exactly the rows you're looking at.
-- **Remind {n} not compliant** emails everyone *Not compliant* in the rows you're looking at, listing the required courses they haven't finished. Pick a group card first to remind just that group. Nobody is reminded twice within 20 hours; the message after sending says how many were skipped.
+- **Audit CSV** downloads one line per person per course for the same rows: completed date, source (this site or previous portal), score, acknowledgement and certificate number.
+- **Automatic reminders.** Everyone with unfinished required courses is emailed a reminder every 3 weeks, without you doing anything (new learners 3 weeks after they sign up).
+- **Remind {n} not compliant** emails everyone *Not compliant* in the rows you're looking at, listing the required courses they haven't finished. Pick a group card first to remind just that group. Nobody is reminded twice within 20 hours. Only about 100 emails can go out a day. If you remind more people than that, you're told before sending, the first batch goes out, and the message after says how many weren't sent yet. They aren't sent automatically: press **Remind** again on the next days, or leave them to the automatic reminders. A Remind restarts that person's 3 weeks.
 
 ## Insights
 
@@ -143,7 +145,7 @@ Open anyone's profile from the Dashboard or People. As an admin you can:
 - **Add or remove training groups** for that person.
 - **Give courses** just to them, as Required or Optional, switch one between the two, or remove it. Their optional courses are listed under **Optional courses**.
 - **Remind** (next to *Not compliant*) emails them their unfinished required courses.
-- **Approve more attempts.** When someone fails a course 3 times it locks, and you get an email (and another if they press *Ask for more attempts*). Their profile shows it under **Locked assessments**. Click **Allow 3 more attempts**.
+- **Approve more attempts.** When someone fails a course 3 times it locks, and you get an email (and another if they press *Ask for more attempts*). Click **Review request** in the email: the page shows their attempts and requests for that course, with **Allow 3 more attempts**. Their profile also lists it under **Locked assessments**. Once one admin approves, the button is gone for everyone, and the learner gets an email.
 - See their certificates and **Review** any attempt.
 - **Archive person** when someone leaves. They lose access to the portal straight away and stop counting towards compliance, but their attempts, certificates and history are kept. Find them again on **People** by choosing the **Archived** status, and click **Restore person** to undo it. Only a super admin can archive an admin.
 
@@ -152,7 +154,7 @@ Open anyone's profile from the Dashboard or People. As an admin you can:
 Every admin is emailed:
 
 - when someone new signs up (check they should have access, and add them to the right groups);
-- when someone uses their last attempt on a course, and when they press **Ask for more attempts** (approve more from their profile when ready);
+- when someone uses their last attempt on a course, and when they press **Ask for more attempts** (**Review request** opens the page to approve more);
 - when someone uses **Get help → Ask an admin**. Reply to the email to answer them: it goes straight to the person.
 
 *Report a problem* messages go to whoever maintains the app, not to admins.
@@ -163,6 +165,7 @@ You don't need to tell people about new training: they're emailed automatically 
 
 - **Give a course** to a group or a person (Required or Optional): everyone it's new to gets **New course: …**.
 - **Add someone to a training group**: they get one email listing the group's courses they didn't already have. This includes people who sign up from an invite with a training group.
+- **Approve more attempts**: the learner gets **More attempts: …** with a link to the test.
 - **Switch an optional course to Required**, **switch a course on** after giving it out, or make a course **Required for all**: the people affected are emailed.
 
 Nobody is emailed about a course they already had, already finished, or that is a draft or archived.

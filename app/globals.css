@@ -1088,6 +1088,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Out of attempts: ask the admins. */
 .course-card__asked { flex: 1 1 100%; margin: 0; color: var(--faint); font-size: 14.5px; font-weight: 600; text-align: center; }
+.ask-attempts__asked { flex: 1 1 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ask-attempts__again { padding: 4px 8px; border: 0; background: none; color: var(--accent-strong); font: inherit; font-size: 14.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.ask-attempts__again:disabled { opacity: .6; cursor: default; }
 .assessment-locked__actions { display: flex; justify-content: center; margin-bottom: 16px; }
 .assessment-locked__actions .course-card__action { flex: 0 0 auto; min-height: 44px; font-size: 15.5px; }
 
@@ -1097,4 +1100,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .dashboard-actions .tp-btn { width: 100%; min-height: 36px; padding: 7px 10px; font-size: 14px; }
   .remind-button { align-items: stretch; }
   .required-training__status .tp-btn { min-height: 34px; padding: 6px 12px; font-size: 14px; }
+}
+
+/* More attempts request page (admin, opened from the emails) */
+.attempt-request__decision { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; padding: 20px 22px; margin-bottom: 30px; }
+.attempt-request__decision p { margin: 0; color: var(--dim); font-size: 16px; }
+.attempt-request__decision strong { color: var(--surface); }
+.attempt-request__decision .notice { flex: 1 1 100%; margin: 0; }
+@media (max-width: 760px) {
+  .attempt-request__approve { width: 100%; min-height: 48px; }
 }
